@@ -1,12 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
 
-export interface CliOutput {
-  success: boolean;
-  code: number;
-  stdout: string;
-  stderr: string;
-}
-
 export interface VersionItem {
   version: string;
   active: boolean;
@@ -21,6 +14,11 @@ export interface EnvStatus {
   probe: string | null;
   consistent: boolean;
   warnings: string[];
+  mode: string;
+  storeDir: string | null;
+  needsInit: boolean;
+  initSteps: string[];
+  legacy: string[];
 }
 
 export interface VersionPage {
@@ -59,6 +57,10 @@ export interface AppEnv {
   nvmPath: string | null;
   javaHome: string | null;
   nvmSymlink: string | null;
+  jdkMode: string;
+  nodeMode: string;
+  jdkStore: string | null;
+  nodeStore: string | null;
 }
 
 export const api = {
@@ -67,21 +69,25 @@ export const api = {
   openPath: (path: string) => invoke<void>("open_path", { path }),
   taskCancel: (taskId: string) => invoke<void>("task_cancel", { taskId }),
 
+  runtimeInit: (kind: "jdk" | "node") => invoke<void>("runtime_init", { kind }),
+
   jdkStatus: () => invoke<VersionPage>("jdk_status"),
-  jdkSwitch: (version: string) => invoke<CliOutput>("jdk_switch", { version }),
+  jdkSwitch: (version: string) => invoke<void>("jdk_switch", { version }),
   jdkRemote: (all: boolean) => invoke<RemoteVersion[]>("jdk_remote", { all }),
   jdkInstall: (version: string) => invoke<string>("jdk_install", { version }),
-  jdkRemove: (version: string) => invoke<CliOutput>("jdk_remove", { version }),
-  jdkProxy: () => invoke<string>("jdk_proxy"),
+  jdkRemove: (version: string) => invoke<void>("jdk_remove", { version }),
+  jdkPickZip: () => invoke<string | null>("jdk_pick_zip"),
+  jdkImportZip: (zipPath: string) => invoke<string>("jdk_import_zip", { zipPath }),
+  jdkSource: () => invoke<string>("jdk_source"),
+  jdkSourceSet: (source: string) => invoke<void>("jdk_source_set", { source }),
 
   nodeStatus: () => invoke<VersionPage>("node_status"),
-  nodeSwitch: (version: string) => invoke<CliOutput>("node_switch", { version }),
-  nodeRemote: () => invoke<RemoteVersion[]>("node_remote"),
+  nodeSwitch: (version: string) => invoke<void>("node_switch", { version }),
+  nodeRemote: (all: boolean) => invoke<RemoteVersion[]>("node_remote", { all }),
   nodeInstall: (version: string) => invoke<string>("node_install", { version }),
-  nodeUninstall: (version: string) => invoke<CliOutput>("node_uninstall", { version }),
-  nodeMirror: () => invoke<[string, string]>("node_mirror"),
-  nodeMirrorSet: (nodeUrl: string, npmUrl: string) =>
-    invoke<void>("node_mirror_set", { nodeUrl, npmUrl }),
+  nodeUninstall: (version: string) => invoke<void>("node_uninstall", { version }),
+  nodeMirror: () => invoke<string>("node_mirror"),
+  nodeMirrorSet: (source: string) => invoke<void>("node_mirror_set", { source }),
 
   portsList: () => invoke<PortItem[]>("ports_list"),
   portKill: (pid: number) => invoke<KillResult>("port_kill", { pid }),

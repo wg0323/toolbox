@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1a1a22" />
+      <stop offset="1" stop-color="#0b0b0f" />
+    </linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0.25" y2="1">
+      <stop offset="0" stop-color="#8df3ce" />
+      <stop offset="1" stop-color="#2fbd92" />
+    </linearGradient>
+    <linearGradient id="lid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0d0d12" stop-opacity="0.28" />
+      <stop offset="1" stop-color="#0d0d12" stop-opacity="0.05" />
+    </linearGradient>
+    <clipPath id="bodyClip">
+      <rect x="232" y="430" width="560" height="330" rx="58" />
+    </clipPath>
+  </defs>
+
+  <!-- 背景：圆角深色块（四角透明） -->
+  <rect x="32" y="32" width="960" height="960" rx="216" fill="url(#bg)" />
+  <rect x="32" y="32" width="960" height="960" rx="216" fill="none" stroke="#ffffff" stroke-opacity="0.07" stroke-width="4" />
+
+  <!-- 提手 -->
+  <path d="M 356 462 V 372 Q 356 296 432 296 H 592 Q 668 296 668 372 V 462"
+        fill="none" stroke="url(#body)" stroke-width="46" stroke-linecap="round" />
+
+  <!-- 箱体 -->
+  <rect x="232" y="430" width="560" height="330" rx="58" fill="url(#body)" />
+
+  <!-- 箱盖分界线与高光 -->
+  <g clip-path="url(#bodyClip)">
+    <rect x="232" y="430" width="560" height="104" fill="url(#lid)" />
+    <rect x="232" y="534" width="560" height="6" fill="#0d0d12" opacity="0.35" />
+    <rect x="272" y="462" width="480" height="18" rx="9" fill="#ffffff" opacity="0.16" />
+  </g>
+
+  <!-- 锁扣 -->
+  <rect x="446" y="398" width="132" height="86" rx="22" fill="#101014" stroke="#0d0d12" stroke-width="6" />
+  <rect x="474" y="424" width="76" height="18" rx="9" fill="#63e2b7" opacity="0.9" />
+</svg>

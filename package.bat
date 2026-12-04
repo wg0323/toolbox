@@ -20,13 +20,13 @@ echo.
 where node >nul 2>nul
 if errorlevel 1 (
   echo [错误] PATH 中找不到 node.exe
-  exit /b 1
+  goto :fail
 )
 
 where cargo >nul 2>nul
 if errorlevel 1 (
   echo [错误] PATH 中找不到 cargo，请确认 Rust 工具链已安装
-  exit /b 1
+  goto :fail
 )
 
 if not exist "node_modules" (
@@ -34,7 +34,7 @@ if not exist "node_modules" (
   call npm install
   if errorlevel 1 (
     echo [错误] npm install 失败
-    exit /b 1
+    goto :fail
   )
 ) else (
   echo [1/3] 前端依赖已存在，跳过安装
@@ -56,7 +56,7 @@ if errorlevel 1 (
   echo.
   echo [错误] 构建失败，请查看上方输出
   echo        完整打包需要 NSIS，首次会从 GitHub 下载，网络不通时可改用: package.bat exe
-  exit /b 1
+  goto :fail
 )
 
 echo.
@@ -73,4 +73,13 @@ if /i "%MODE%"=="debug" (
 echo ==========================================
 echo.
 
+echo 按任意键关闭窗口...
+pause >nul
 endlocal
+exit /b 0
+
+:fail
+echo.
+echo 按任意键关闭窗口...
+pause >nul
+exit /b 1

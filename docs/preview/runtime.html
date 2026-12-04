@@ -1,0 +1,1155 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Toolbox 运行时管理 · 新增状态效果图</title>
+<style>
+  * {
+    box-sizing: border-box;
+  }
+
+  :root {
+    --bg: #101014;
+    --card: #18181c;
+    --border: rgba(255, 255, 255, 0.09);
+    --text: rgba(255, 255, 255, 0.85);
+    --text-3: rgba(255, 255, 255, 0.52);
+    --primary: #63e2b7;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    background: #0b0b0e;
+    color: var(--text);
+    font-family: "Segoe UI", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    font-size: 13px;
+  }
+
+  .review-bar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: 10px 16px;
+    background: #151519;
+    border-bottom: 1px solid #26262c;
+  }
+
+  .review-title {
+    font-size: 12px;
+    color: #9a9aa5;
+    letter-spacing: 0.3px;
+  }
+
+  .review-nav {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .review-btn {
+    padding: 4px 12px;
+    border: 1px solid #33333b;
+    border-radius: 999px;
+    background: transparent;
+    color: #c9c9d1;
+    font-size: 12px;
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  .review-btn.is-active {
+    background: #2b2b33;
+    border-color: #4a4a55;
+    color: #ffffff;
+  }
+
+  .review-note {
+    width: 100%;
+    font-size: 11px;
+    color: #6f6f7a;
+  }
+
+  .window {
+    position: relative;
+    display: flex;
+    width: 1100px;
+    height: 740px;
+    margin: 16px auto 40px;
+    background: var(--bg);
+    border: 1px solid #26262c;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  }
+
+  .sider {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 220px;
+    flex: none;
+    border-right: 1px solid var(--border);
+  }
+
+  .brand {
+    padding: 18px 20px 12px;
+  }
+
+  .brand-name {
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+  }
+
+  .menu {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 2px 8px;
+  }
+
+  .menu-item {
+    display: flex;
+    align-items: center;
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 4px;
+    font-size: 13.5px;
+    color: rgba(255, 255, 255, 0.68);
+  }
+
+  .menu-item.is-active {
+    color: var(--primary);
+    background: rgba(99, 226, 183, 0.1);
+  }
+
+  .sider-foot {
+    margin-top: auto;
+    padding: 12px 16px 16px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .sider-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .muted {
+    font-size: 12px;
+    opacity: 0.6;
+  }
+
+  .sider-path {
+    font-size: 11px;
+    opacity: 0.5;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .content {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .admin-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 24px;
+    font-size: 12px;
+    background: rgba(240, 160, 32, 0.14);
+    border-bottom: 1px solid rgba(240, 160, 32, 0.3);
+  }
+
+  .admin-bar[hidden] {
+    display: none;
+  }
+
+  .page {
+    flex: 1;
+    overflow: auto;
+    padding: 20px 24px 32px;
+  }
+
+  .screen {
+    display: none;
+  }
+
+  .screen.is-active {
+    display: block;
+  }
+
+  .page-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .page-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  .page-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .hint {
+    font-size: 12px;
+    opacity: 0.6;
+    line-height: 1.7;
+  }
+
+  .card {
+    margin-bottom: 14px;
+    padding: 16px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+  }
+
+  .status-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .current {
+    font-size: 24px;
+    font-weight: 600;
+  }
+
+  .status-tags {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .status-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: rgba(54, 173, 106, 0.14);
+    color: #36ad6a;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+  }
+
+  .status-tag::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .tag-mode {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 10px;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .tag-mode.takeover {
+    color: rgba(255, 255, 255, 0.78);
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.18);
+  }
+
+  .tag-mode.managed {
+    color: #70c0e8;
+    background: rgba(112, 192, 232, 0.1);
+    border-color: rgba(112, 192, 232, 0.35);
+  }
+
+  .tag-mode.none {
+    color: rgba(255, 255, 255, 0.55);
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px dashed rgba(255, 255, 255, 0.18);
+  }
+
+  .tag-mode.broken {
+    color: #f2c97d;
+    background: rgba(242, 201, 125, 0.12);
+    border-color: rgba(242, 201, 125, 0.4);
+  }
+
+  .checklist {
+    margin: 12px 0;
+    border-top: 1px solid rgba(128, 128, 128, 0.12);
+  }
+
+  .check-title {
+    padding-top: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.72);
+  }
+
+  .check-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 6px 0;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  .check-name {
+    width: 84px;
+    flex: none;
+    color: rgba(255, 255, 255, 0.5);
+  }
+
+  .tag.warn {
+    background: rgba(242, 201, 125, 0.12);
+    color: #f2c97d;
+  }
+
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.08);
+    color: rgba(255, 255, 255, 0.75);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .tag.success {
+    background: rgba(99, 226, 183, 0.14);
+    color: var(--primary);
+  }
+
+  .table {
+    margin-bottom: 14px;
+  }
+
+  .tr {
+    display: grid;
+    grid-template-columns: 140px 96px 1fr 150px;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-bottom: 1px solid rgba(128, 128, 128, 0.14);
+    font-size: 13px;
+  }
+
+  .tr.th {
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--text-3);
+  }
+
+  .table-empty {
+    padding: 24px 0;
+    text-align: center;
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.45);
+  }
+
+  .row-actions {
+    display: flex;
+    gap: 2px;
+  }
+
+  .btn {
+    height: 28px;
+    padding: 0 12px;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: 3px;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.82);
+    font-size: 12px;
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  .btn.tiny {
+    height: 22px;
+    padding: 0 8px;
+  }
+
+  .btn.primary {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #101014;
+    font-weight: 500;
+  }
+
+  .btn.text {
+    border-color: transparent;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.62);
+  }
+
+  .btn:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  .mono {
+    font-family: "Cascadia Mono", Consolas, "Courier New", monospace;
+  }
+
+  .collapse {
+    border-top: 1px solid var(--border);
+    padding-top: 4px;
+  }
+
+  .collapse-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 0;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .chev {
+    font-size: 11px;
+    opacity: 0.6;
+  }
+
+  .collapse-body {
+    padding-bottom: 8px;
+  }
+
+  .line {
+    margin-bottom: 6px;
+    font-size: 12px;
+    word-break: break-all;
+  }
+
+  .mirror-actions {
+    margin: 8px 0;
+  }
+
+  .notice {
+    margin: 10px 0;
+    padding: 8px 12px;
+    border-radius: 3px;
+    font-size: 12px;
+    line-height: 1.7;
+  }
+
+  .notice.warn {
+    background: rgba(242, 201, 125, 0.12);
+    color: #f2c97d;
+  }
+
+  .notice.info {
+    background: rgba(112, 192, 232, 0.1);
+    color: #70c0e8;
+  }
+
+  .init-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+
+  .init-title {
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .steps {
+    margin: 12px 0;
+    padding-left: 18px;
+    font-size: 12px;
+    line-height: 2;
+    color: rgba(255, 255, 255, 0.72);
+  }
+
+  .steps .mono {
+    padding: 1px 5px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.05);
+    font-size: 11.5px;
+  }
+
+  .init-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .block-title {
+    margin-bottom: 12px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .desc-row {
+    display: flex;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(128, 128, 128, 0.1);
+    font-size: 13px;
+  }
+
+  .desc-label {
+    width: 110px;
+    flex: none;
+    font-size: 12.5px;
+    color: rgba(255, 255, 255, 0.55);
+  }
+
+  .desc-value {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .notes {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 12px;
+    line-height: 1.9;
+    opacity: 0.8;
+  }
+
+  .modal-mask {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    display: none;
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: 72px;
+    background: rgba(0, 0, 0, 0.55);
+  }
+
+  .window[data-state="s6"] .modal-mask {
+    display: flex;
+  }
+
+  .modal {
+    width: 720px;
+    padding: 20px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
+  }
+
+  .modal-title {
+    margin-bottom: 14px;
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .remote-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .input {
+    width: 200px;
+    height: 28px;
+    padding: 0 10px;
+    background: #1d1d21;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 3px;
+    color: rgba(255, 255, 255, 0.82);
+    font-size: 12px;
+    font-family: inherit;
+  }
+
+  .spacer {
+    flex: 1;
+  }
+
+  .switch {
+    position: relative;
+    width: 34px;
+    height: 18px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.16);
+  }
+
+  .switch::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #ffffff;
+  }
+
+  .switch.on {
+    background: var(--primary);
+  }
+
+  .switch.on::after {
+    left: 18px;
+    background: #101014;
+  }
+
+  .remote-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 4px;
+    border-bottom: 1px solid rgba(128, 128, 128, 0.12);
+    font-size: 13px;
+  }
+
+  .remote-version {
+    width: 160px;
+  }
+</style>
+</head>
+<body>
+<header class="review-bar">
+  <span class="review-title">效果图 · 方案 C 新增状态（视觉基准：现有界面）</span>
+  <nav class="review-nav">
+    <button class="review-btn is-active" data-go="s1">1 JDK · 接管 jvms</button>
+    <button class="review-btn" data-go="s2">2 Node · 接管 nvm</button>
+    <button class="review-btn" data-go="s3">3 Node · 未初始化</button>
+    <button class="review-btn" data-go="s4">4 Node · Toolbox 自管</button>
+    <button class="review-btn" data-go="s5">5 设置 · 运行时</button>
+    <button class="review-btn" data-go="s6">6 安装弹窗</button>
+    <button class="review-btn" data-go="s7">7 JDK · 接管失效</button>
+  </nav>
+  <span class="review-note">深色主题（应用默认）。仅展示新增 / 变化状态，页面结构与现有版本一致；数据为示意。</span>
+</header>
+
+<div class="window" data-state="s1">
+  <aside class="sider">
+    <div class="brand"><span class="brand-name">Toolbox</span></div>
+    <nav class="menu">
+      <div class="menu-item" data-menu="overview">概览</div>
+      <div class="menu-item" data-menu="jdk">JDK 管理</div>
+      <div class="menu-item" data-menu="node">Node 管理</div>
+      <div class="menu-item" data-menu="ports">端口占用</div>
+      <div class="menu-item" data-menu="settings">设置</div>
+    </nav>
+    <div class="sider-foot">
+      <div class="sider-row"><span class="muted">权限</span><span class="tag">管理员</span></div>
+      <div class="sider-path mono" id="foot-jvms">jvms: C:\jvms\jvms.exe</div>
+      <div class="sider-path mono" id="foot-nvm">nvm: 未找到</div>
+    </div>
+  </aside>
+
+  <main class="content">
+    <div class="admin-bar" id="admin-bar">
+      <span>普通用户运行：JDK 切换与安装需要管理员权限，Node 切换会弹出 UAC</span>
+      <button class="btn tiny primary">以管理员身份重启</button>
+    </div>
+    <div class="page">
+
+      <!-- 状态 1：JDK 接管 jvms -->
+      <section class="screen is-active" data-screen="s1">
+        <div class="page-head">
+          <div>
+            <h2 class="page-title">JDK 版本</h2>
+            <div class="hint">切换后新启动的进程生效，已运行的进程不受影响</div>
+          </div>
+          <div class="page-actions">
+            <button class="btn primary">安装版本</button>
+            <button class="btn">刷新</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="status-top">
+            <span class="current mono">1.8.0_431</span>
+            <span class="status-tags">
+              <span class="tag-mode takeover">接管 jvms</span>
+              <span class="status-tag">当前生效</span>
+            </span>
+          </div>
+          <p class="hint" style="margin: 10px 0 0;">沿用 jvms 的版本目录与 C:\Program Files\jdk 链接；切换需要管理员权限，与现在一致。</p>
+        </div>
+
+        <div class="table">
+          <div class="tr th"><span>版本</span><span>状态</span><span>安装位置</span><span>操作</span></div>
+          <div class="tr">
+            <span class="mono">1.8.0_431</span>
+            <span><span class="tag success">使用中</span></span>
+            <span class="mono" style="opacity: 0.65;">C:\jvms\store\1.8.0_431</span>
+            <span class="row-actions">
+              <button class="btn tiny text" disabled>切换</button>
+              <button class="btn tiny text" disabled>卸载</button>
+            </span>
+          </div>
+          <div class="tr">
+            <span class="mono">21.0.4</span>
+            <span class="hint">—</span>
+            <span class="mono" style="opacity: 0.65;">C:\jvms\store\21.0.4</span>
+            <span class="row-actions">
+              <button class="btn tiny text">切换</button>
+              <button class="btn tiny text">卸载</button>
+            </span>
+          </div>
+          <div class="tr">
+            <span class="mono">17.0.11</span>
+            <span class="hint">—</span>
+            <span class="mono" style="opacity: 0.65;">C:\jvms\store\17.0.11</span>
+            <span class="row-actions">
+              <button class="btn tiny text">切换</button>
+              <button class="btn tiny text">卸载</button>
+            </span>
+          </div>
+        </div>
+
+        <div class="collapse">
+          <div class="collapse-head"><span>下载源</span><span class="chev">▾</span></div>
+          <div class="collapse-body">
+            <div class="mono line">Adoptium 官方 API（api.adoptium.net）</div>
+            <div class="mirror-actions"><button class="btn tiny">切换为清华镜像</button></div>
+            <p class="hint" style="margin: 0;">安装 JDK 由 Toolbox 直接完成，不再调用 jvms；raw.githubusercontent.com 索引不再使用。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 状态 2：Node 接管 nvm -->
+      <section class="screen" data-screen="s2">
+        <div class="page-head">
+          <div>
+            <h2 class="page-title">Node 版本</h2>
+            <div class="hint">切换后新启动的进程生效，已运行的进程不受影响</div>
+          </div>
+          <div class="page-actions">
+            <button class="btn primary">安装版本</button>
+            <button class="btn">刷新</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="status-top">
+            <span class="current mono">20.18.0</span>
+            <span class="status-tags">
+              <span class="tag-mode takeover">接管 nvm</span>
+              <span class="status-tag">当前生效</span>
+            </span>
+          </div>
+          <p class="hint" style="margin: 10px 0 0;">沿用 nvm 的版本目录与 settings.txt 链接；切换需要以管理员身份运行（不再弹 nvm 的单次 UAC）。</p>
+        </div>
+
+        <div class="table">
+          <div class="tr th"><span>版本</span><span>状态</span><span>安装位置</span><span>操作</span></div>
+          <div class="tr">
+            <span class="mono">20.18.0</span>
+            <span><span class="tag success">使用中</span></span>
+            <span class="mono" style="opacity: 0.65;">—</span>
+            <span class="row-actions">
+              <button class="btn tiny text" disabled>切换</button>
+              <button class="btn tiny text" disabled>卸载</button>
+            </span>
+          </div>
+          <div class="tr">
+            <span class="mono">18.20.4</span>
+            <span class="hint">—</span>
+            <span class="mono" style="opacity: 0.65;">—</span>
+            <span class="row-actions">
+              <button class="btn tiny text">切换</button>
+              <button class="btn tiny text">卸载</button>
+            </span>
+          </div>
+        </div>
+
+        <div class="collapse">
+          <div class="collapse-head"><span>下载源（影响 Toolbox 下载）</span><span class="chev">▾</span></div>
+          <div class="collapse-body">
+            <div class="mono line">nodejs.org 官方（dist/index.json）</div>
+            <div class="mirror-actions"><button class="btn tiny">切换为 npmmirror</button></div>
+            <p class="hint" style="margin: 0;">只影响 Toolbox 自身下载，不再写入 nvm 的 settings.txt；nvm 命令行如需镜像请自行设置。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 状态 3：Node 未初始化 -->
+      <section class="screen" data-screen="s3">
+        <div class="page-head">
+          <div>
+            <h2 class="page-title">Node 版本</h2>
+            <div class="hint">切换后新启动的进程生效，已运行的进程不受影响</div>
+          </div>
+          <div class="page-actions">
+            <button class="btn primary" disabled>安装版本</button>
+            <button class="btn">刷新</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="init-head">
+            <span class="init-title">尚未初始化 Node 环境</span>
+            <span class="tag-mode none">未初始化</span>
+          </div>
+          <p class="hint" style="margin: 0;">未检测到 nvm，也没有 Toolbox 自管环境。初始化后由 Toolbox 直接下载与管理 Node，不再依赖 nvm。</p>
+          <ol class="steps">
+            <li>创建运行时目录 <span class="mono">%LOCALAPPDATA%\Toolbox\runtime\node</span>（store 与 current 链接）</li>
+            <li>在用户环境变量中追加 PATH：<span class="mono">…\node\current</span>，不修改系统级设置</li>
+            <li>初始化完成后即可安装第一个版本</li>
+          </ol>
+          <div class="notice warn">PATH 中已存在其他 node 路径（D:\nodejs），若排在 Toolbox 之前，切换不会生效。</div>
+          <div class="checklist">
+            <div class="check-title">遗留环境检查（初始化不会自动清理这些条目）</div>
+            <div class="check-row">
+              <span class="check-name">JAVA_HOME</span>
+              <span class="mono" style="flex: 1;">C:\Program Files\jdk（原 jvms 链接，目标已不存在）</span>
+              <span class="tag warn">将改写</span>
+            </div>
+            <div class="check-row">
+              <span class="check-name">PATH</span>
+              <span class="mono" style="flex: 1;">含 C:\Program Files\nodejs、%JAVA_HOME%\bin 等旧条目</span>
+              <span class="tag">保留，需手动清理</span>
+            </div>
+            <div class="check-row">
+              <span class="check-name">孤立版本</span>
+              <span class="mono" style="flex: 1;">C:\jvms\store 中 2 个版本目录，不会被自动导入</span>
+              <span class="tag">重装或手动删除</span>
+            </div>
+          </div>
+          <div class="init-actions">
+            <button class="btn primary">初始化环境</button>
+            <span class="hint">会写入用户级环境变量；其他已打开的程序需重启后生效</span>
+          </div>
+        </div>
+
+        <div class="table">
+          <div class="tr th"><span>版本</span><span>状态</span><span>安装位置</span><span>操作</span></div>
+          <div class="table-empty">初始化后可安装第一个版本</div>
+        </div>
+
+        <div class="collapse">
+          <div class="collapse-head"><span>下载源（影响 Toolbox 下载）</span><span class="chev">▸</span></div>
+        </div>
+      </section>
+
+      <!-- 状态 7：接管失效（原 jvms 已被卸载） -->
+      <section class="screen" data-screen="s7">
+        <div class="page-head">
+          <div>
+            <h2 class="page-title">JDK 版本</h2>
+            <div class="hint">切换后新启动的进程生效，已运行的进程不受影响</div>
+          </div>
+          <div class="page-actions">
+            <button class="btn primary" disabled>安装版本</button>
+            <button class="btn">刷新</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="status-top">
+            <span class="current mono" style="opacity: 0.55;">未识别</span>
+            <span class="status-tags"><span class="tag-mode broken">接管失效</span></span>
+          </div>
+          <div class="notice warn" style="margin-bottom: 0;">
+            原接管的 jvms 已不存在，C:\Program Files\jdk 链接可能已失效。可初始化为 Toolbox 自管环境，或重新安装 jvms 后刷新。
+          </div>
+          <div class="init-actions">
+            <button class="btn primary">初始化为 Toolbox 自管</button>
+            <span class="hint">初始化会改写 JAVA_HOME 并在用户 PATH 中追加 Toolbox 条目</span>
+          </div>
+        </div>
+
+        <div class="table">
+          <div class="tr th"><span>版本</span><span>状态</span><span>安装位置</span><span>操作</span></div>
+          <div class="table-empty">没有可显示的版本</div>
+        </div>
+      </section>
+
+      <!-- 状态 4：Node Toolbox 自管 -->
+      <section class="screen" data-screen="s4">
+        <div class="page-head">
+          <div>
+            <h2 class="page-title">Node 版本</h2>
+            <div class="hint">切换后新启动的进程生效，已运行的进程不受影响</div>
+          </div>
+          <div class="page-actions">
+            <button class="btn primary">安装版本</button>
+            <button class="btn">刷新</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="status-top">
+            <span class="current mono">22.14.0</span>
+            <span class="status-tags">
+              <span class="tag-mode managed">Toolbox 自管</span>
+              <span class="status-tag">当前生效</span>
+            </span>
+          </div>
+          <p class="hint" style="margin: 10px 0 0;">由 Toolbox 自行下载与管理，current 为目录链接，切换无需管理员权限。</p>
+        </div>
+
+        <div class="table">
+          <div class="tr th"><span>版本</span><span>状态</span><span>安装位置</span><span>操作</span></div>
+          <div class="tr">
+            <span class="mono">22.14.0</span>
+            <span><span class="tag success">使用中</span></span>
+            <span class="mono" style="opacity: 0.65;">C:\Users\dev\AppData\Local\Toolbox\runtime\node\store\v22.14.0</span>
+            <span class="row-actions">
+              <button class="btn tiny text" disabled>切换</button>
+              <button class="btn tiny text" disabled>卸载</button>
+            </span>
+          </div>
+          <div class="tr">
+            <span class="mono">20.19.5</span>
+            <span class="hint">—</span>
+            <span class="mono" style="opacity: 0.65;">C:\Users\dev\AppData\Local\Toolbox\runtime\node\store\v20.19.5</span>
+            <span class="row-actions">
+              <button class="btn tiny text">切换</button>
+              <button class="btn tiny text">卸载</button>
+            </span>
+          </div>
+        </div>
+
+        <div class="collapse">
+          <div class="collapse-head"><span>下载源（影响 Toolbox 下载）</span><span class="chev">▾</span></div>
+          <div class="collapse-body">
+            <div class="mono line">npmmirror（npmmirror.com/mirrors/node/index.json）</div>
+            <div class="mirror-actions"><button class="btn tiny">切换为官方源</button></div>
+            <p class="hint" style="margin: 0;">只影响 Toolbox 自身下载。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 状态 5：设置 · 运行时 -->
+      <section class="screen" data-screen="s5">
+        <div class="page-head">
+          <div>
+            <h2 class="page-title">设置</h2>
+            <div class="hint">工具路径由 PATH 自动探测，这里只做展示与诊断</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="block-title">运行环境</div>
+          <div class="desc-row"><span class="desc-label">权限</span><span class="desc-value"><span class="tag">管理员</span></span></div>
+          <div class="desc-row"><span class="desc-label">jvms</span><span class="desc-value mono" style="opacity: 0.8;">未找到</span></div>
+          <div class="desc-row"><span class="desc-label">nvm</span><span class="desc-value mono" style="opacity: 0.8;">未找到</span></div>
+          <div class="desc-row"><span class="desc-label">JAVA_HOME</span><span class="desc-value mono" style="opacity: 0.8;">%LOCALAPPDATA%\Toolbox\runtime\jdk\current</span></div>
+          <div class="desc-row"><span class="desc-label">NVM_SYMLINK</span><span class="desc-value mono" style="opacity: 0.8;">未设置</span></div>
+        </div>
+
+        <div class="card">
+          <div class="block-title">运行时</div>
+          <div class="desc-row">
+            <span class="desc-label">管理模式</span>
+            <span class="desc-value">
+              <span class="tag-mode takeover">JDK · 接管 jvms</span>
+              <span class="tag-mode managed">Node · Toolbox 自管</span>
+            </span>
+          </div>
+          <div class="desc-row">
+            <span class="desc-label">JDK store</span>
+            <span class="desc-value mono" style="opacity: 0.8;">C:\jvms\store</span>
+            <button class="btn tiny">打开目录</button>
+          </div>
+          <div class="desc-row">
+            <span class="desc-label">Node store</span>
+            <span class="desc-value mono" style="opacity: 0.8;">%LOCALAPPDATA%\Toolbox\runtime\node\store</span>
+            <button class="btn tiny">打开目录</button>
+          </div>
+          <div class="desc-row">
+            <span class="desc-label">current 链接</span>
+            <span class="desc-value mono" style="opacity: 0.8;">C:\Program Files\jdk → C:\jvms\store\1.8.0_431</span>
+          </div>
+          <div class="desc-row">
+            <span class="desc-label"></span>
+            <span class="desc-value mono" style="opacity: 0.8;">…\node\current → …\store\v22.14.0</span>
+          </div>
+          <div class="desc-row">
+            <span class="desc-label">环境变量</span>
+            <span class="desc-value">
+              <span class="tag success">JAVA_HOME 已配置</span>
+              <span class="tag success">PATH 已包含 current</span>
+            </span>
+          </div>
+          <p class="hint" style="margin: 12px 0 0;">环境变量在应用启动时读取；初始化后本应用即时刷新，其他程序需重启。</p>
+        </div>
+
+        <div class="card">
+          <div class="block-title">外观</div>
+          <div class="desc-row" style="border-bottom: none;">
+            <span class="desc-label">深色主题</span>
+            <span class="desc-value"><span class="switch on"></span></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 状态 6：安装弹窗（背景复用 Node 自管页） -->
+      <section class="screen" data-screen="s4-bg">
+        <div class="page-head">
+          <div>
+            <h2 class="page-title">Node 版本</h2>
+            <div class="hint">切换后新启动的进程生效，已运行的进程不受影响</div>
+          </div>
+          <div class="page-actions">
+            <button class="btn primary">安装版本</button>
+            <button class="btn">刷新</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="status-top">
+            <span class="current mono">22.14.0</span>
+            <span class="status-tags">
+              <span class="tag-mode managed">Toolbox 自管</span>
+              <span class="status-tag">当前生效</span>
+            </span>
+          </div>
+        </div>
+        <div class="table">
+          <div class="tr th"><span>版本</span><span>状态</span><span>安装位置</span><span>操作</span></div>
+          <div class="tr">
+            <span class="mono">22.14.0</span>
+            <span><span class="tag success">使用中</span></span>
+            <span class="mono" style="opacity: 0.65;">…\store\v22.14.0</span>
+            <span class="row-actions">
+              <button class="btn tiny text" disabled>切换</button>
+              <button class="btn tiny text" disabled>卸载</button>
+            </span>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <div class="modal-mask">
+    <div class="modal">
+      <div class="modal-title">安装版本</div>
+      <div class="remote-toolbar">
+        <input class="input" placeholder="搜索版本号" />
+        <span class="hint">只看未安装</span>
+        <span class="switch"></span>
+        <span class="spacer"></span>
+        <button class="btn tiny">重新加载</button>
+      </div>
+      <div class="remote-row">
+        <span class="mono remote-version">24.13.1</span>
+        <span class="tag">Current</span>
+        <span class="spacer"></span>
+        <button class="btn tiny primary">安装</button>
+      </div>
+      <div class="remote-row">
+        <span class="mono remote-version">22.14.0</span>
+        <span class="tag">LTS</span>
+        <span class="tag success">已安装</span>
+        <span class="spacer"></span>
+        <button class="btn tiny primary" disabled>安装</button>
+      </div>
+      <div class="remote-row">
+        <span class="mono remote-version">22.13.0</span>
+        <span class="tag">LTS</span>
+        <span class="spacer"></span>
+        <button class="btn tiny primary">安装</button>
+      </div>
+      <div class="remote-row">
+        <span class="mono remote-version">20.19.5</span>
+        <span class="tag">LTS</span>
+        <span class="spacer"></span>
+        <button class="btn tiny primary">安装</button>
+      </div>
+      <div class="remote-row">
+        <span class="mono remote-version">18.20.8</span>
+        <span class="tag">LTS</span>
+        <span class="tag success">已安装</span>
+        <span class="spacer"></span>
+        <button class="btn tiny primary" disabled>安装</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const windowEl = document.querySelector('.window');
+  const screens = document.querySelectorAll('.screen');
+  const menuItems = document.querySelectorAll('.menu-item');
+  const reviewButtons = document.querySelectorAll('.review-btn');
+  const adminBar = document.getElementById('admin-bar');
+  const footJvms = document.getElementById('foot-jvms');
+  const footNvm = document.getElementById('foot-nvm');
+
+  const stateMeta = {
+    s1: {
+      screen: 's1',
+      menu: 'jdk',
+      admin: true,
+      jvms: 'jvms: C:\\jvms\\jvms.exe',
+      nvm: 'nvm: 未找到'
+    },
+    s2: {
+      screen: 's2',
+      menu: 'node',
+      admin: true,
+      jvms: 'jvms: 未找到',
+      nvm: 'nvm: C:\\Users\\dev\\AppData\\Roaming\\nvm\\nvm.exe'
+    },
+    s3: { screen: 's3', menu: 'node', admin: false, jvms: 'jvms: 未找到', nvm: 'nvm: 未找到' },
+    s4: { screen: 's4', menu: 'node', admin: false, jvms: 'jvms: 未找到', nvm: 'nvm: 未找到' },
+    s5: { screen: 's5', menu: 'settings', admin: false, jvms: 'jvms: 未找到', nvm: 'nvm: 未找到' },
+    s6: { screen: 's4-bg', menu: 'node', admin: false, jvms: 'jvms: 未找到', nvm: 'nvm: 未找到' },
+    s7: { screen: 's7', menu: 'jdk', admin: false, jvms: 'jvms: 未找到', nvm: 'nvm: 未找到' }
+  };
+
+  function go(id) {
+    const meta = stateMeta[id];
+    if (!meta) return;
+    windowEl.dataset.state = id;
+    screens.forEach((screen) => {
+      screen.classList.toggle('is-active', screen.dataset.screen === meta.screen);
+    });
+    menuItems.forEach((item) => {
+      item.classList.toggle('is-active', item.dataset.menu === meta.menu);
+    });
+    adminBar.hidden = !meta.admin;
+    footJvms.textContent = meta.jvms;
+    footNvm.textContent = meta.nvm;
+    reviewButtons.forEach((button) => {
+      button.classList.toggle('is-active', button.dataset.go === id);
+    });
+  }
+
+  reviewButtons.forEach((button) => {
+    button.addEventListener('click', () => go(button.dataset.go));
+  });
+
+  go('s1');
+</script>
+</body>
+</html>

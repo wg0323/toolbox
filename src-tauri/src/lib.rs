@@ -3,8 +3,10 @@ mod jdk;
 mod model;
 mod node;
 mod ports;
+mod runtime;
 mod tasks;
 
+use runtime::layout::{self, Tool};
 use tasks::Tasks;
 
 #[cfg(windows)]
@@ -12,12 +14,28 @@ use std::os::windows::process::CommandExt;
 
 #[tauri::command]
 fn app_env() -> model::AppEnv {
+    let jdk = layout::resolve(Tool::Jdk);
+    let node = layout::resolve(Tool::Node);
     model::AppEnv {
         is_admin: cli::is_admin(),
-        jvms_path: cli::jvms_path().map(|p| p.to_string_lossy().to_string()),
-        nvm_path: cli::nvm_path().map(|p| p.to_string_lossy().to_string()),
-        java_home: std::env::var("JAVA_HOME").ok().filter(|v| !v.trim().is_empty()),
-        nvm_symlink: std::env::var("NVM_SYMLINK").ok().filter(|v| !v.trim().is_empty()),
+        jvms_path: cli::jvms_path().map(|path| path.to_string_lossy().to_string()),
+        nvm_path: cli::nvm_path().map(|path| path.to_string_lossy().to_string()),
+        java_home: runtime::env::read_user_env("JAVA_HOME")
+            .or_else(|| runtime::env::read_machine_env("JAVA_HOME"))
+            .or_else(|| std::env::var("JAVA_HOME").ok())
+            .filter(|value| !value.trim().is_empty()),
+        nvm_symlink: runtime::env::read_user_env("NVM_SYMLINK")
+            .or_else(|| runtime::env::read_machine_env("NVM_SYMLINK"))
+            .or_else(|| std::env::var("NVM_SYMLINK").ok())
+            .filter(|value| !value.trim().is_empty()),
+        jdk_mode: jdk.mode.as_str().to_string(),
+        node_mode: node.mode.as_str().to_string(),
+        jdk_store: jdk
+            .store
+            .map(|path| path.to_string_lossy().to_string()),
+        node_store: node
+            .store
+            .map(|path| path.to_string_lossy().to_string()),
     }
 }
 
@@ -52,16 +70,7 @@ fn open_path(path: String) -> Result<(), String> {
 
 #[tauri::command]
 fn task_cancel(state: tauri::State<Tasks>, task_id: String) -> Result<(), String> {
-    let pid = state.0.lock().unwrap().get(&task_id).copied();
-    let Some(pid) = pid else {
-        return Err("任务不存在或已结束".into());
-    };
-    let mut cmd = std::process::Command::new("taskkill");
-    cmd.args(["/T", "/F", "/PID", &pid.to_string()]);
-    #[cfg(windows)]
-    cmd.creation_flags(cli::CREATE_NO_WINDOW);
-    cmd.output().map_err(|e| e.to_string())?;
-    Ok(())
+    state.cancel(&task_id)
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -74,12 +83,16 @@ pub fn run() {
             restart_as_admin,
             open_path,
             task_cancel,
+            runtime::runtime_init,
             jdk::jdk_status,
             jdk::jdk_switch,
             jdk::jdk_remote,
             jdk::jdk_install,
             jdk::jdk_remove,
-            jdk::jdk_proxy,
+            jdk::jdk_pick_zip,
+            jdk::jdk_import_zip,
+            jdk::jdk_source,
+            jdk::jdk_source_set,
             node::node_status,
             node::node_switch,
             node::node_remote,

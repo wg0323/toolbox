@@ -18,12 +18,15 @@ import {
 import type { DataTableColumns } from "naive-ui";
 import { api, type RemoteVersion, type VersionItem, type VersionPage } from "../api";
 import { startTask, store } from "../store";
+import ModeTag from "./ModeTag.vue";
 
 const props = defineProps<{ kind: "jdk" | "node"; title: string }>();
 const message = useMessage();
 
 const page = ref<VersionPage | null>(null);
 const loading = ref(false);
+const initLoading = ref(false);
+const picking = ref(false);
 const pendingSwitch = ref<VersionItem | null>(null);
 const switching = ref(false);
 
@@ -35,15 +38,41 @@ const remoteKeyword = ref("");
 const remoteOnlyNew = ref(false);
 const remoteList = ref<RemoteVersion[]>([]);
 
-const mirror = ref<[string, string]>(["", ""]);
-const mirrorLoading = ref(false);
-const proxyInfo = ref("");
+const source = ref("");
+const sourceLoading = ref(false);
 
 const isJdk = computed(() => props.kind === "jdk");
+const needsInit = computed(() => page.value?.status.needsInit ?? false);
+const broken = computed(() => (page.value?.status.mode ?? "").startsWith("broken"));
+const busy = computed(() => needsInit.value || broken.value);
 
 const loadPage = isJdk.value ? api.jdkStatus : api.nodeStatus;
 const doSwitch = isJdk.value ? api.jdkSwitch : api.nodeSwitch;
 const doRemove = isJdk.value ? api.jdkRemove : api.nodeUninstall;
+
+const sourceOptions = computed(() =>
+  isJdk.value
+    ? [
+        { value: "adoptium", label: "Adoptium 官方（api.adoptium.net）" },
+        { value: "tuna", label: "清华镜像（mirrors.tuna.tsinghua.edu.cn）" },
+      ]
+    : [
+        { value: "official", label: "nodejs.org 官方" },
+        { value: "npmmirror", label: "npmmirror 镜像" },
+      ],
+);
+
+const sourceLabel = computed(
+  () => sourceOptions.value.find((option) => option.value === source.value)?.label ?? source.value,
+);
+
+const switchHint = computed(() => {
+  const mode = page.value?.status.mode ?? "none";
+  if (mode === "managed") {
+    return "无需管理员权限，切换后新启动的进程生效。";
+  }
+  return "接管模式需要管理员权限，请确认应用已以管理员身份运行。";
+});
 
 async function load() {
   loading.value = true;
@@ -56,11 +85,68 @@ async function load() {
   }
 }
 
+async function loadSource() {
+  sourceLoading.value = true;
+  try {
+    source.value = isJdk.value ? await api.jdkSource() : await api.nodeMirror();
+  } catch (error) {
+    message.error(String(error));
+  } finally {
+    sourceLoading.value = false;
+  }
+}
+
+async function setSource(value: string) {
+  if (value === source.value) return;
+  try {
+    if (isJdk.value) {
+      await api.jdkSourceSet(value);
+    } else {
+      await api.nodeMirrorSet(value);
+    }
+    message.success("下载源已切换");
+    await loadSource();
+  } catch (error) {
+    message.error(String(error));
+  }
+}
+
+async function initEnv() {
+  initLoading.value = true;
+  try {
+    await api.runtimeInit(props.kind);
+    message.success("环境已初始化");
+    store.env = await api.appEnv();
+    await load();
+  } catch (error) {
+    message.error(String(error));
+  } finally {
+    initLoading.value = false;
+  }
+}
+
+async function importJdk() {
+  picking.value = true;
+  try {
+    const zipPath = await api.jdkPickZip();
+    if (!zipPath) return;
+    const taskId = await api.jdkImportZip(zipPath);
+    const name = zipPath.split(/[\\/]/).pop() ?? "JDK";
+    startTask(taskId, `导入 JDK（${name}）`);
+  } catch (error) {
+    message.error(String(error));
+  } finally {
+    picking.value = false;
+  }
+}
+
 async function loadRemote() {
   remoteLoading.value = true;
   remoteError.value = "";
   try {
-    remoteList.value = isJdk.value ? await api.jdkRemote(remoteAll.value) : await api.nodeRemote();
+    remoteList.value = isJdk.value
+      ? await api.jdkRemote(remoteAll.value)
+      : await api.nodeRemote(remoteAll.value);
   } catch (error) {
     remoteError.value = String(error);
     remoteList.value = [];
@@ -121,42 +207,12 @@ async function remove(version: string) {
   }
 }
 
-async function loadMirror() {
-  mirrorLoading.value = true;
-  try {
-    mirror.value = await api.nodeMirror();
-  } catch (error) {
-    message.error(String(error));
-  } finally {
-    mirrorLoading.value = false;
-  }
-}
-
-async function applyMirror(nodeUrl: string, npmUrl: string) {
-  try {
-    await api.nodeMirrorSet(nodeUrl, npmUrl);
-    message.success("镜像已设置");
-    await loadMirror();
-  } catch (error) {
-    message.error(String(error));
-  }
-}
-
-async function loadProxy() {
-  try {
-    proxyInfo.value = await api.jdkProxy();
-  } catch (error) {
-    proxyInfo.value = String(error);
-  }
-}
-
 const columns = computed<DataTableColumns<VersionItem>>(() => [
   {
     title: "版本",
     key: "version",
     width: 140,
-    render: (row) =>
-      h("span", { class: "mono" }, row.version),
+    render: (row) => h("span", { class: "mono" }, row.version),
   },
   {
     title: "状态",
@@ -184,7 +240,7 @@ const columns = computed<DataTableColumns<VersionItem>>(() => [
           {
             size: "tiny",
             quaternary: true,
-            disabled: row.active,
+            disabled: row.active || busy.value,
             onClick: () => (pendingSwitch.value = row),
           },
           { default: () => "切换" },
@@ -196,7 +252,12 @@ const columns = computed<DataTableColumns<VersionItem>>(() => [
             trigger: () =>
               h(
                 NButton,
-                { size: "tiny", quaternary: true, type: "error", disabled: row.active },
+                {
+                  size: "tiny",
+                  quaternary: true,
+                  type: "error",
+                  disabled: row.active || busy.value,
+                },
                 { default: () => "卸载" },
               ),
             default: () => `确认删除 ${row.version} 的安装文件？`,
@@ -210,7 +271,7 @@ watch(() => store.revision, load);
 
 onMounted(() => {
   load();
-  if (props.kind === "node") loadMirror();
+  loadSource();
 });
 </script>
 
@@ -222,18 +283,59 @@ onMounted(() => {
         <div class="hint">切换后新启动的进程生效，已运行的进程不受影响</div>
       </div>
       <div class="page-actions">
-        <NButton size="small" type="primary" @click="openRemote">安装版本</NButton>
+        <NButton size="small" type="primary" :disabled="busy" @click="openRemote">安装版本</NButton>
+        <NButton
+          v-if="isJdk"
+          size="small"
+          :disabled="busy"
+          :loading="picking"
+          @click="importJdk"
+        >
+          导入 JDK
+        </NButton>
         <NButton size="small" :loading="loading" @click="load">刷新</NButton>
       </div>
     </div>
 
     <NSpin :show="loading">
-      <NCard v-if="page" size="small" class="status-card">
+      <NCard v-if="page && needsInit" size="small" class="status-card">
+        <div class="init-head">
+          <span class="init-title">尚未初始化 {{ isJdk ? "JDK" : "Node" }} 环境</span>
+          <ModeTag mode="none" />
+        </div>
+        <p class="hint init-desc">
+          未检测到 {{ isJdk ? "jvms" : "nvm" }}，也没有 Toolbox 自管环境。初始化后由 Toolbox
+          直接下载与管理{{ isJdk ? " JDK" : " Node" }}，不再依赖{{ isJdk ? " jvms" : " nvm" }}。
+        </p>
+        <ol class="steps">
+          <li v-for="(step, index) in page.status.initSteps" :key="index">{{ step }}</li>
+        </ol>
+        <NAlert
+          v-for="(issue, index) in page.status.legacy"
+          :key="`legacy-${index}`"
+          type="warning"
+          :bordered="false"
+          size="small"
+          class="warning"
+        >
+          {{ issue }}
+        </NAlert>
+        <div class="init-actions">
+          <NButton size="small" type="primary" :loading="initLoading" @click="initEnv">
+            初始化环境
+          </NButton>
+          <span class="hint">会写入用户级环境变量；其他已打开的程序需重启后生效</span>
+        </div>
+      </NCard>
+
+      <NCard v-else-if="page" size="small" class="status-card">
         <div class="status-top">
           <span class="current mono">{{ page.status.current ?? "未识别" }}</span>
-          <span class="status-tag">当前生效</span>
+          <span class="status-tags">
+            <ModeTag :mode="page.status.mode" />
+            <span v-if="page.status.current" class="status-tag">当前生效</span>
+          </span>
         </div>
-
         <NAlert
           v-for="(warning, index) in page.status.warnings"
           :key="index"
@@ -247,6 +349,11 @@ onMounted(() => {
         <NAlert v-if="page.error" type="error" :bordered="false" size="small" class="warning">
           {{ page.error }}
         </NAlert>
+        <div v-if="broken" class="init-actions">
+          <NButton size="tiny" type="primary" :loading="initLoading" @click="initEnv">
+            初始化为 Toolbox 自管
+          </NButton>
+        </div>
       </NCard>
 
       <NDataTable
@@ -259,34 +366,31 @@ onMounted(() => {
         :bordered="false"
       />
 
-      <NCollapse v-if="kind === 'node'" class="extra">
-        <NCollapseItem title="下载镜像（影响 nvm install 速度）" name="mirror">
-          <div v-if="mirrorLoading" class="hint">读取中…</div>
+      <NCollapse class="extra">
+        <NCollapseItem title="下载源（影响 Toolbox 下载）" name="source">
+          <div v-if="sourceLoading" class="hint">读取中…</div>
           <template v-else>
-            <div class="mirror-line mono">node: {{ mirror[0] || "默认（nodejs.org）" }}</div>
-            <div class="mirror-line mono">npm: {{ mirror[1] || "默认（github.com）" }}</div>
+            <div class="mirror-line mono">{{ sourceLabel || "未设置" }}</div>
             <div class="mirror-actions">
               <NButton
+                v-for="option in sourceOptions"
+                :key="option.value"
                 size="tiny"
-                @click="applyMirror('https://npmmirror.com/mirrors/node/', 'https://npmmirror.com/mirrors/npm/')"
+                :type="source === option.value ? 'primary' : 'default'"
+                :secondary="source === option.value"
+                @click="setSource(option.value)"
               >
-                切换为 npmmirror
+                {{ option.label }}
               </NButton>
             </div>
-            <p class="hint">设置会写入 nvm 的 settings.txt，可随时改回默认。</p>
+            <p class="hint">
+              {{
+                isJdk
+                  ? "安装 JDK 由 Toolbox 直接完成，不再调用 jvms，也不再依赖 GitHub 索引。"
+                  : "只影响 Toolbox 自身下载，不再写入 nvm 的 settings.txt；nvm 命令行如需镜像请自行设置。"
+              }}
+            </p>
           </template>
-        </NCollapseItem>
-      </NCollapse>
-
-      <NCollapse v-if="kind === 'jdk'" class="extra">
-        <NCollapseItem title="远程索引与代理" name="proxy">
-          <div class="mirror-line mono">{{ proxyInfo || "点击下方按钮读取当前代理" }}</div>
-          <div class="mirror-actions">
-            <NButton size="tiny" @click="loadProxy">读取代理</NButton>
-          </div>
-          <p class="hint">
-            jvms 从 raw.githubusercontent.com 拉取版本索引，国内网络常不可达；安装失败时先在终端为 jvms 配置代理。
-          </p>
         </NCollapseItem>
       </NCollapse>
     </NSpin>
@@ -300,10 +404,8 @@ onMounted(() => {
     >
       <div class="remote-toolbar">
         <NInput v-model:value="remoteKeyword" clearable placeholder="搜索版本号" style="width: 200px" />
-        <template v-if="isJdk">
-          <span class="hint">列出全部</span>
-          <NSwitch v-model:value="remoteAll" @update:value="loadRemote" />
-        </template>
+        <span class="hint">列出全部</span>
+        <NSwitch v-model:value="remoteAll" @update:value="loadRemote" />
         <span class="hint">只看未安装</span>
         <NSwitch v-model:value="remoteOnlyNew" />
         <div class="spacer" />
@@ -350,9 +452,7 @@ onMounted(() => {
       @negative-click="pendingSwitch = null"
       @update:show="(value: boolean) => { if (!value) pendingSwitch = null; }"
     >
-      <p class="hint">
-        {{ isJdk ? "需要管理员权限。" : "nvm 会修改符号链接，可能弹出 UAC 确认。" }}
-      </p>
+      <p class="hint">{{ switchHint }}</p>
     </NModal>
   </div>
 </template>
@@ -369,6 +469,12 @@ onMounted(() => {
   gap: 12px;
 }
 
+.status-tags {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .current {
   font-size: 24px;
   font-weight: 600;
@@ -376,6 +482,37 @@ onMounted(() => {
 
 .warning {
   margin-top: 8px;
+}
+
+.init-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.init-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.init-desc {
+  margin: 0;
+}
+
+.steps {
+  margin: 12px 0;
+  padding-left: 18px;
+  font-size: 12px;
+  line-height: 2;
+  opacity: 0.85;
+}
+
+.init-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
 }
 
 .version-table {
@@ -399,6 +536,9 @@ onMounted(() => {
 
 .mirror-actions {
   margin: 8px 0;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .remote-toolbar {

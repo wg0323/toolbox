@@ -99,18 +99,18 @@ onUnmounted(() => {
             {{ store.env?.isAdmin ? "管理员" : "普通用户" }}
           </NTag>
         </div>
-        <div class="sider-path mono" :title="store.env?.jvmsPath ?? ''">
-          jvms: {{ store.env?.jvmsPath ?? "未找到" }}
+        <div v-if="store.env?.jvmsPath" class="sider-path mono" :title="store.env?.jvmsPath ?? ''">
+          jvms: {{ store.env?.jvmsPath }}
         </div>
-        <div class="sider-path mono" :title="store.env?.nvmPath ?? ''">
-          nvm: {{ store.env?.nvmPath ?? "未找到" }}
+        <div v-if="store.env?.nvmPath" class="sider-path mono" :title="store.env?.nvmPath ?? ''">
+          nvm: {{ store.env?.nvmPath }}
         </div>
       </div>
     </NLayoutSider>
 
     <NLayoutContent class="content">
       <div v-if="store.env && !store.env.isAdmin" class="admin-bar">
-        <span>普通用户运行：JDK 切换与安装需要管理员权限，Node 切换会弹出 UAC</span>
+        <span>普通用户运行：接管 jvms / nvm 的版本切换需要管理员权限，Toolbox 自管环境不受影响</span>
         <NButton size="tiny" type="primary" @click="restartAsAdmin">以管理员身份重启</NButton>
       </div>
       <div class="page">

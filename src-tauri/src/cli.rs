@@ -75,16 +75,7 @@ pub fn run(program: &PathBuf, args: &[&str], timeout: Duration) -> Result<CliOut
 }
 
 pub fn decode(bytes: &[u8]) -> String {
-    if bytes.is_empty() {
-        return String::new();
-    }
-    match std::str::from_utf8(bytes) {
-        Ok(text) => text.to_string(),
-        Err(_) => {
-            let (text, _, _) = encoding_rs::GBK.decode(bytes);
-            text.to_string()
-        }
-    }
+    String::from_utf8_lossy(bytes).to_string()
 }
 
 pub fn find_tool(exe: &str, fallbacks: &[String]) -> Option<PathBuf> {
@@ -127,19 +118,4 @@ pub fn read_link(path: &str) -> Option<String> {
     std::fs::read_link(path)
         .ok()
         .map(|target| target.to_string_lossy().to_string())
-}
-
-/// 把 CLI 的失败信息压成一行，优先用 stderr。
-pub fn failure_text(out: &CliOutput) -> String {
-    let raw = if out.stderr.trim().is_empty() {
-        out.stdout.trim()
-    } else {
-        out.stderr.trim()
-    };
-    let line = raw
-        .lines()
-        .map(str::trim)
-        .find(|line| !line.is_empty())
-        .unwrap_or("命令执行失败");
-    format!("{line}（退出码 {}）", out.code)
 }
