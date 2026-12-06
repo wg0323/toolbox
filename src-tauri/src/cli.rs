@@ -1,6 +1,7 @@
 use std::io::Read;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use crate::model::CliOutput;
@@ -12,6 +13,15 @@ use std::os::windows::process::CommandExt;
 pub const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 pub fn run(program: &PathBuf, args: &[&str], timeout: Duration) -> Result<CliOutput, String> {
+    run_with_cancel(program, args, timeout, None)
+}
+
+pub fn run_with_cancel(
+    program: &PathBuf,
+    args: &[&str],
+    timeout: Duration,
+    cancel: Option<&AtomicBool>,
+) -> Result<CliOutput, String> {
     if !program.is_file() {
         return Err(format!("找不到可执行文件：{}", program.display()));
     }
@@ -47,6 +57,16 @@ pub fn run(program: &PathBuf, args: &[&str], timeout: Duration) -> Result<CliOut
         match child.try_wait() {
             Ok(Some(status)) => break status,
             Ok(None) => {
+                if cancel
+                    .map(|flag| flag.load(Ordering::SeqCst))
+                    .unwrap_or(false)
+                {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    let _ = out_handle.join();
+                    let _ = err_handle.join();
+                    return Err("任务已取消".into());
+                }
                 if started.elapsed() > timeout {
                     let _ = child.kill();
                     let _ = child.wait();

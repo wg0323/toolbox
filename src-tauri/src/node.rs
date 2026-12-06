@@ -15,6 +15,7 @@ const INDEX_OFFICIAL: &str = "https://nodejs.org/dist/index.json";
 const INDEX_MIRROR: &str = "https://npmmirror.com/mirrors/node/index.json";
 const BASE_OFFICIAL: &str = "https://nodejs.org/dist";
 const BASE_MIRROR: &str = "https://npmmirror.com/mirrors/node";
+const NPM_REGISTRY: &str = "https://registry.npmmirror.com";
 const REMOTE_DEFAULT_LIMIT: usize = 40;
 
 #[derive(Deserialize)]
@@ -264,13 +265,16 @@ pub async fn node_status() -> Result<VersionPage, String> {
 }
 
 #[tauri::command]
-pub async fn node_switch(version: String) -> Result<(), String> {
-    tauri::async_runtime::spawn_blocking(move || switch_version(version))
-        .await
-        .map_err(|error| format!("切换 Node 失败：{error}"))?
+pub async fn node_switch(app: AppHandle, version: String) -> Result<Option<String>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let target = switch_version(&version)?;
+        start_pnpm_install(&app, &version, &target)
+    })
+    .await
+    .map_err(|error| format!("切换 Node 失败：{error}"))?
 }
 
-fn switch_version(version: String) -> Result<(), String> {
+fn switch_version(version: &str) -> Result<PathBuf, String> {
     let resolved = layout::resolve(Tool::Node);
     match resolved.mode {
         Mode::Managed => {}
@@ -280,11 +284,111 @@ fn switch_version(version: String) -> Result<(), String> {
     }
     let store = resolved.store.ok_or("无法定位 Node 版本目录")?;
     let link_path = resolved.link.ok_or("无法定位 Node 链接路径")?;
-    let target = store.join(version_dir(&version));
+    let target = store.join(version_dir(version));
     if !target.is_dir() {
         return Err(format!("版本 {version} 未安装，请先安装"));
     }
-    link::ensure_junction(&link_path, &target)
+    link::ensure_junction(&link_path, &target)?;
+    Ok(target)
+}
+
+/// 按 pnpm 各版本的 engines 要求选择规格；None 表示 Node 过低（<12.17），不自动安装。
+fn pnpm_spec(version: &str) -> Option<&'static str> {
+    let key = version_key(version);
+    let major = *key.first()?;
+    let minor = key.get(1).copied().unwrap_or(0);
+    if major > 18 || (major == 18 && minor >= 12) {
+        Some("latest")
+    } else if major > 16 || (major == 16 && minor >= 14) {
+        Some("8")
+    } else if major > 14 || (major == 14 && minor >= 19) {
+        Some("7")
+    } else if major >= 12 {
+        Some("6")
+    } else {
+        None
+    }
+}
+
+/// 切换成功后检查目标版本：已带 pnpm 或版本过低时返回 None，缺失则注册后台安装任务并返回任务 id。
+fn start_pnpm_install(app: &AppHandle, version: &str, target: &Path) -> Result<Option<String>, String> {
+    if target.join("pnpm.cmd").is_file() || pnpm_spec(version).is_none() {
+        return Ok(None);
+    }
+    let task_id = format!("node-pnpm-{}-{version}", now_millis());
+    let cancel = app.state::<Tasks>().register(&task_id);
+    let app_handle = app.clone();
+    let task = task_id.clone();
+    let version_clone = version.to_string();
+    let target = target.to_path_buf();
+    std::thread::spawn(move || {
+        let result = install_pnpm(&app_handle, &task, &version_clone, &target, &cancel);
+        if let Some(tasks) = app_handle.try_state::<Tasks>() {
+            tasks.finish(&task);
+        }
+        tasks::emit_finish(&app_handle, &task, result);
+    });
+    Ok(Some(task_id))
+}
+
+fn install_pnpm(
+    app: &AppHandle,
+    task_id: &str,
+    version: &str,
+    target: &Path,
+    cancel: &AtomicBool,
+) -> Result<(), String> {
+    let spec = pnpm_spec(version).ok_or_else(|| format!("Node {version} 版本过低，pnpm 已不支持"))?;
+    let node_exe = target.join("node.exe");
+    let npm_cli = target.join("node_modules").join("npm").join("bin").join("npm-cli.js");
+    if !node_exe.is_file() || !npm_cli.is_file() {
+        return Err(format!("版本 {version} 缺少 node.exe 或 npm，无法安装 pnpm"));
+    }
+    tasks::emit_line(
+        app,
+        task_id,
+        format!("未检测到 pnpm，开始从 {NPM_REGISTRY} 安装 pnpm@{spec}"),
+    );
+    tasks::emit_line(
+        app,
+        task_id,
+        "npm 正在后台下载安装，完成后显示完整日志".into(),
+    );
+    let npm_cli_path = npm_cli.to_string_lossy().to_string();
+    let package = format!("pnpm@{spec}");
+    let registry_arg = format!("--registry={NPM_REGISTRY}");
+    let output = cli::run_with_cancel(
+        &node_exe,
+        &[
+            npm_cli_path.as_str(),
+            "install",
+            "-g",
+            package.as_str(),
+            registry_arg.as_str(),
+            "--no-fund",
+            "--no-audit",
+        ],
+        Duration::from_secs(900),
+        Some(cancel),
+    )?;
+    for line in output.stdout.lines().chain(output.stderr.lines()) {
+        let line = line.trim_end();
+        if !line.trim().is_empty() {
+            tasks::emit_line(app, task_id, line.to_string());
+        }
+    }
+    if !output.success {
+        return Err(format!("npm 退出码 {}，pnpm 安装失败", output.code));
+    }
+    if !target.join("pnpm.cmd").is_file() {
+        return Err("安装命令已结束，但未找到 pnpm.cmd，请检查任务日志".into());
+    }
+    tasks::emit_line(
+        app,
+        task_id,
+        format!("pnpm@{spec} 已安装到 {}，切换后即可使用", target.display()),
+    );
+    Ok(())
 }
 
 #[tauri::command]
@@ -468,6 +572,18 @@ mod tests {
         assert!(hash.is_some());
         assert_eq!(hash.unwrap().len(), 64);
         assert!(parse_shasums(text, "node-v20.18.0-win-x86.zip").is_none());
+    }
+
+    #[test]
+    fn maps_pnpm_spec_by_node_version() {
+        assert_eq!(pnpm_spec("24.23.0"), Some("latest"));
+        assert_eq!(pnpm_spec("18.12.0"), Some("latest"));
+        assert_eq!(pnpm_spec("18.11.0"), Some("8"));
+        assert_eq!(pnpm_spec("16.15.1"), Some("8"));
+        assert_eq!(pnpm_spec("14.19.3"), Some("7"));
+        assert_eq!(pnpm_spec("14.15.5"), Some("6"));
+        assert_eq!(pnpm_spec("12.17.0"), Some("6"));
+        assert_eq!(pnpm_spec("10.24.1"), None);
     }
 
     #[test]

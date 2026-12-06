@@ -82,7 +82,7 @@ export const api = {
   jdkSourceSet: (source: string) => invoke<void>("jdk_source_set", { source }),
 
   nodeStatus: () => invoke<VersionPage>("node_status"),
-  nodeSwitch: (version: string) => invoke<void>("node_switch", { version }),
+  nodeSwitch: (version: string) => invoke<string | null>("node_switch", { version }),
   nodeRemote: (all: boolean) => invoke<RemoteVersion[]>("node_remote", { all }),
   nodeInstall: (version: string) => invoke<string>("node_install", { version }),
   nodeUninstall: (version: string) => invoke<void>("node_uninstall", { version }),

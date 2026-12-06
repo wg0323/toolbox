@@ -186,7 +186,10 @@ async function confirmSwitch() {
   const version = pendingSwitch.value.version;
   switching.value = true;
   try {
-    await doSwitch(version);
+    const taskId = await doSwitch(version);
+    if (typeof taskId === "string") {
+      startTask(taskId, `为 Node ${version} 安装 pnpm`);
+    }
     message.success(`已切换到 ${version}，新启动的进程生效`);
     pendingSwitch.value = null;
     await load();
