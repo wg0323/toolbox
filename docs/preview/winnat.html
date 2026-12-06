@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Toolbox 概览 · WinNAT 重启功能效果图</title>
+<style>
+  * {
+    box-sizing: border-box;
+  }
+
+  :root {
+    --bg: #101014;
+    --card: #18181c;
+    --border: rgba(255, 255, 255, 0.09);
+    --text: rgba(255, 255, 255, 0.85);
+    --text-3: rgba(255, 255, 255, 0.52);
+    --primary: #63e2b7;
+    --success: #63e2b7;
+    --error: #e88080;
+    --warning: #f2c97d;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    background: #0b0b0e;
+    color: var(--text);
+    font-family: "Segoe UI", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    font-size: 13px;
+  }
+
+  .review-bar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: 10px 16px;
+    background: #151519;
+    border-bottom: 1px solid #26262c;
+  }
+
+  .review-title {
+    font-size: 12px;
+    color: #9a9aa5;
+    letter-spacing: 0.3px;
+  }
+
+  .review-nav {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .review-btn {
+    padding: 4px 12px;
+    border: 1px solid #33333b;
+    border-radius: 999px;
+    background: transparent;
+    color: #c9c9d1;
+    font-size: 12px;
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  .review-btn.is-active {
+    background: #2b2b33;
+    border-color: #4a4a55;
+    color: #ffffff;
+  }
+
+  .review-note {
+    width: 100%;
+    font-size: 11px;
+    color: #6f6f7a;
+  }
+
+  .window {
+    position: relative;
+    display: flex;
+    width: 1100px;
+    height: 720px;
+    margin: 16px auto 40px;
+    background: var(--bg);
+    border: 1px solid #26262c;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  }
+
+  .sider {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 220px;
+    flex: none;
+    border-right: 1px solid var(--border);
+  }
+
+  .brand {
+    padding: 18px 20px 12px;
+  }
+
+  .brand-name {
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+  }
+
+  .menu {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 2px 8px;
+  }
+
+  .menu-item {
+    display: flex;
+    align-items: center;
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 4px;
+    font-size: 13.5px;
+    color: rgba(255, 255, 255, 0.68);
+  }
+
+  .menu-item.is-active {
+    color: var(--primary);
+    background: rgba(99, 226, 183, 0.1);
+  }
+
+  .sider-foot {
+    margin-top: auto;
+    padding: 12px 16px 16px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .sider-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .muted {
+    font-size: 12px;
+    opacity: 0.6;
+  }
+
+  .sider-path {
+    font-size: 11px;
+    opacity: 0.5;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .content {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .admin-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 24px;
+    font-size: 12px;
+    background: rgba(240, 160, 32, 0.14);
+    border-bottom: 1px solid rgba(240, 160, 32, 0.3);
+  }
+
+  .admin-bar[hidden] {
+    display: none;
+  }
+
+  .page {
+    flex: 1;
+    overflow: auto;
+    padding: 20px 24px 32px;
+  }
+
+  .page-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .page-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  .hint {
+    font-size: 12px;
+    opacity: 0.6;
+    line-height: 1.7;
+  }
+
+  .btn {
+    height: 28px;
+    padding: 0 12px;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: 3px;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.82);
+    font-size: 12px;
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  .btn.tiny {
+    height: 22px;
+    padding: 0 8px;
+  }
+
+  .btn.primary {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #101014;
+    font-weight: 500;
+  }
+
+  .btn.error {
+    background: #d03050;
+    border-color: #d03050;
+    color: #ffffff;
+    font-weight: 500;
+  }
+
+  .btn:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  .mono {
+    font-family: "Cascadia Mono", Consolas, "Courier New", monospace;
+  }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+
+  .card {
+    padding: 16px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+  }
+
+  .card-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  .card-title {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+  }
+
+  .big {
+    font-size: 26px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+
+  .unit {
+    font-size: 12px;
+    font-weight: 400;
+    opacity: 0.6;
+  }
+
+  .card-line {
+    font-size: 11px;
+    opacity: 0.65;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 2px;
+  }
+
+  .status-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: rgba(54, 173, 106, 0.14);
+    color: #36ad6a;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+  }
+
+  .status-tag::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .status-tag.stop {
+    background: rgba(232, 128, 128, 0.14);
+    color: var(--error);
+  }
+
+  .status-tag.none {
+    background: rgba(255, 255, 255, 0.08);
+    color: rgba(255, 255, 255, 0.52);
+  }
+
+  .guide-title {
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 10px;
+  }
+
+  .guide-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .section-gap {
+    margin-bottom: 14px;
+  }
+
+  .winnat-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  .spacer {
+    flex: 1;
+  }
+
+  .modal-mask {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    display: none;
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: 120px;
+    background: rgba(0, 0, 0, 0.55);
+  }
+
+  .window[data-state="s4"] .modal-mask.m-confirm,
+  .window[data-state="s5"] .modal-mask.m-admin {
+    display: flex;
+  }
+
+  .modal {
+    width: 430px;
+    padding: 20px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
+  }
+
+  .modal-title {
+    margin-bottom: 12px;
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .modal-body {
+    margin: 0 0 10px;
+    font-size: 13px;
+    line-height: 1.8;
+    opacity: 0.85;
+  }
+
+  .modal-body b {
+    font-weight: 600;
+  }
+
+  .cmd-box {
+    margin: 10px 0;
+    padding: 10px 12px;
+    font-family: "Cascadia Mono", Consolas, monospace;
+    font-size: 11.5px;
+    line-height: 1.7;
+    background: rgba(128, 128, 128, 0.1);
+    border-radius: 6px;
+  }
+
+  .warn {
+    color: var(--warning);
+    font-size: 12px;
+    line-height: 1.7;
+    margin: 0 0 16px;
+  }
+
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .toast {
+    position: absolute;
+    top: 12px;
+    right: 16px;
+    z-index: 30;
+    display: none;
+    align-items: flex-start;
+    gap: 8px;
+    max-width: 380px;
+    padding: 10px 14px;
+    background: #1d1d21;
+    border: 1px solid rgba(99, 226, 183, 0.35);
+    border-radius: 3px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  .window[data-state="s6"] .toast {
+    display: flex;
+  }
+
+  .toast-icon {
+    color: var(--success);
+    font-weight: 700;
+  }
+
+  .toast-title {
+    color: var(--success);
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+
+  .toast-desc {
+    color: var(--text-3);
+  }
+</style>
+</head>
+<body>
+<header class="review-bar">
+  <span class="review-title">效果图 · 概览页新增 WinNAT 重启（视觉基准：现有概览页）</span>
+  <nav class="review-nav">
+    <button class="review-btn is-active" data-go="s1">1 运行中</button>
+    <button class="review-btn" data-go="s2">2 已停止</button>
+    <button class="review-btn" data-go="s3">3 未安装</button>
+    <button class="review-btn" data-go="s4">4 重启确认弹窗</button>
+    <button class="review-btn" data-go="s5">5 非管理员引导</button>
+    <button class="review-btn" data-go="s6">6 成功提示</button>
+  </nav>
+  <span class="review-note">深色主题（应用默认）。窗口尺寸与现有应用一致；数据为示意，交互为静态演示。</span>
+</header>
+
+<div class="window" data-state="s1">
+  <aside class="sider">
+    <div class="brand"><span class="brand-name">Toolbox</span></div>
+    <nav class="menu">
+      <div class="menu-item is-active" data-menu="overview">概览</div>
+      <div class="menu-item" data-menu="jdk">JDK 管理</div>
+      <div class="menu-item" data-menu="node">Node 管理</div>
+      <div class="menu-item" data-menu="ports">端口占用</div>
+      <div class="menu-item" data-menu="settings">设置</div>
+    </nav>
+    <div class="sider-foot">
+      <div class="sider-row">
+        <span class="muted">权限</span>
+        <span class="status-tag" id="foot-role">管理员</span>
+      </div>
+      <div class="sider-path mono">jvms: C:\jvms\jvms.exe</div>
+      <div class="sider-path mono">nvm: 未找到</div>
+    </div>
+  </aside>
+
+  <main class="content">
+    <div class="admin-bar" id="admin-bar" hidden>
+      <span>普通用户运行：接管 jvms / nvm 的版本切换需要管理员权限，Toolbox 自管环境不受影响</span>
+      <button class="btn tiny primary">以管理员身份重启</button>
+    </div>
+    <div class="page">
+      <div class="page-head">
+        <div>
+          <h2 class="page-title">概览</h2>
+          <div class="hint">当前机器上实际生效的 JDK、Node 与 Java 服务端口</div>
+        </div>
+        <button class="btn">刷新</button>
+      </div>
+
+      <div class="cards">
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">JDK</span>
+            <span class="status-tag">当前生效</span>
+          </div>
+          <div class="big mono">21.0.4</div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Node</span>
+            <span class="status-tag">当前生效</span>
+          </div>
+          <div class="big mono">v22.14.0</div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">端口</span>
+          </div>
+          <div class="big">2 <span class="unit">个 Java 监听</span></div>
+          <div class="card-line">全部 TCP 监听 38 个</div>
+          <div class="card-line mono">8080  9000</div>
+        </div>
+      </div>
+
+      <div class="card section-gap" id="winnat-card">
+        <div class="winnat-head">
+          <span class="card-title">WinNAT 服务</span>
+          <span class="status-tag" id="winnat-tag">运行中</span>
+          <span class="spacer"></span>
+          <button class="btn" id="winnat-btn">重启服务</button>
+        </div>
+        <div class="hint" id="winnat-hint">
+          Docker Desktop 容器启动报 bind / socket 权限错误时，重启 WinNAT 可释放其占用的 NAT 端口。
+          重启会短暂中断 Docker / WSL 网络，已有容器的端口映射需重启容器后恢复。
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="guide-title">常用动作</div>
+        <div class="guide-actions">
+          <button class="btn">查 8080 被谁占用</button>
+          <button class="btn">切换 JDK 版本</button>
+          <button class="btn">切换 Node 版本</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div class="modal-mask m-confirm">
+    <div class="modal">
+      <div class="modal-title">重启 WinNAT 服务</div>
+      <p class="modal-body">
+        WinNAT 异常时会占用 Docker 需要的 NAT 端口，导致容器启动报
+        <span class="mono">bind: An attempt was made to access a socket in a way forbidden by its access permissions.</span>
+        重启本服务可释放这些端口。
+      </p>
+      <div class="cmd-box">net stop winnat<br />net start winnat</div>
+      <p class="warn">
+        重启期间 Docker / WSL2 网络会短暂中断；已有容器的端口映射需要重启容器后才能恢复。
+      </p>
+      <div class="modal-actions">
+        <button class="btn" data-close>取消</button>
+        <button class="btn error" data-go="s6">重启</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-mask m-admin">
+    <div class="modal">
+      <div class="modal-title">需要管理员权限</div>
+      <p class="modal-body">重启 WinNAT 服务需要管理员权限。请以管理员身份重启 Toolbox 后再操作。</p>
+      <div class="modal-actions">
+        <button class="btn" data-close>取消</button>
+        <button class="btn primary">以管理员身份重启</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast">
+    <span class="toast-icon">✓</span>
+    <div>
+      <div class="toast-title">WinNAT 服务已重启</div>
+      <div class="toast-desc">Docker 容器的端口映射需重启容器后恢复</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const windowEl = document.querySelector('.window');
+  const reviewButtons = document.querySelectorAll('.review-btn');
+  const adminBar = document.getElementById('admin-bar');
+  const footRole = document.getElementById('foot-role');
+  const winnatTag = document.getElementById('winnat-tag');
+  const winnatBtn = document.getElementById('winnat-btn');
+  const winnatHint = document.getElementById('winnat-hint');
+
+  const baseHint =
+    'Docker Desktop 容器启动报 bind / socket 权限错误时，重启 WinNAT 可释放其占用的 NAT 端口。' +
+    '重启会短暂中断 Docker / WSL 网络，已有容器的端口映射需重启容器后恢复。';
+
+  const stateMeta = {
+    s1: { admin: true, tag: '运行中', tagClass: '', disabled: false, hint: baseHint },
+    s2: {
+      admin: true,
+      tag: '已停止',
+      tagClass: 'stop',
+      disabled: false,
+      hint: '服务当前已停止，Docker / WSL 网络不可用。重启后可恢复容器端口映射。',
+    },
+    s3: {
+      admin: false,
+      tag: '未安装',
+      tagClass: 'none',
+      disabled: true,
+      hint: '未检测到 WinNAT 服务，可能未启用 WSL2 / Hyper-V 后端，无需重启。',
+    },
+    s4: { admin: true, tag: '运行中', tagClass: '', disabled: false, hint: baseHint },
+    s5: {
+      admin: false,
+      tag: '已停止',
+      tagClass: 'stop',
+      disabled: false,
+      hint: '服务当前已停止，Docker / WSL 网络不可用。重启后可恢复容器端口映射。',
+    },
+    s6: { admin: true, tag: '运行中', tagClass: '', disabled: false, hint: baseHint },
+  };
+
+  function go(id) {
+    const meta = stateMeta[id];
+    if (!meta) return;
+    windowEl.dataset.state = id;
+    adminBar.hidden = meta.admin;
+    footRole.textContent = meta.admin ? '管理员' : '普通用户';
+    footRole.className = meta.admin ? 'status-tag' : 'status-tag none';
+    winnatTag.textContent = meta.tag;
+    winnatTag.className = 'status-tag' + (meta.tagClass ? ' ' + meta.tagClass : '');
+    winnatBtn.disabled = meta.disabled;
+    winnatHint.textContent = meta.hint;
+    reviewButtons.forEach((button) => {
+      button.classList.toggle('is-active', button.dataset.go === id);
+    });
+  }
+
+  reviewButtons.forEach((button) => {
+    button.addEventListener('click', () => go(button.dataset.go));
+  });
+
+  document.querySelectorAll('[data-close]').forEach((button) => {
+    button.addEventListener('click', () => go('s1'));
+  });
+
+  document.querySelectorAll('.modal [data-go]').forEach((button) => {
+    button.addEventListener('click', () => go(button.dataset.go));
+  });
+
+  go('s1');
+</script>
+</body>
+</html>

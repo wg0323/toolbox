@@ -5,6 +5,7 @@ mod node;
 mod ports;
 mod runtime;
 mod tasks;
+mod winnat;
 
 use runtime::layout::{self, Tool};
 use tasks::Tasks;
@@ -102,6 +103,8 @@ pub fn run() {
             node::node_mirror_set,
             ports::ports_list,
             ports::port_kill,
+            winnat::winnat_status,
+            winnat::winnat_restart,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

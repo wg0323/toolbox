@@ -91,4 +91,7 @@ export const api = {
 
   portsList: () => invoke<PortItem[]>("ports_list"),
   portKill: (pid: number) => invoke<KillResult>("port_kill", { pid }),
+
+  winnatStatus: () => invoke<string>("winnat_status"),
+  winnatRestart: () => invoke<string>("winnat_restart"),
 };
