@@ -2,6 +2,7 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
+use crate::idesync::GiteeConfig;
 use crate::runtime::layout;
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -11,6 +12,7 @@ pub struct AppConfig {
     pub node_mode: Option<String>,
     pub jdk_source: String,
     pub node_source: String,
+    pub gitee: Option<GiteeConfig>,
 }
 
 impl Default for AppConfig {
@@ -20,6 +22,7 @@ impl Default for AppConfig {
             node_mode: None,
             jdk_source: "adoptium".into(),
             node_source: "official".into(),
+            gitee: None,
         }
     }
 }
@@ -54,6 +57,7 @@ mod tests {
         assert_eq!(config.jdk_source, "adoptium");
         assert_eq!(config.node_source, "official");
         assert!(config.jdk_mode.is_none());
+        assert!(config.gitee.is_none());
     }
 
     #[test]

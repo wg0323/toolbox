@@ -283,7 +283,6 @@ onMounted(() => {
     <div class="page-head">
       <div>
         <h2 class="page-title">{{ title }}</h2>
-        <div class="hint">切换后新启动的进程生效，已运行的进程不受影响</div>
       </div>
       <div class="page-actions">
         <NButton size="small" type="primary" :disabled="busy" @click="openRemote">安装版本</NButton>

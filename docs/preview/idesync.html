@@ -1,0 +1,1197 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Toolbox IDE 同步 · 效果图</title>
+<style>
+  * {
+    box-sizing: border-box;
+  }
+
+  :root {
+    --bg: #101014;
+    --card: #18181c;
+    --card-2: #1f1f24;
+    --border: rgba(255, 255, 255, 0.09);
+    --text: rgba(255, 255, 255, 0.85);
+    --text-2: rgba(255, 255, 255, 0.6);
+    --text-3: rgba(255, 255, 255, 0.45);
+    --primary: #63e2b7;
+    --warn: #f0a020;
+    --error: #e88080;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    background: #0b0b0e;
+    color: var(--text);
+    font-family: "Segoe UI", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    font-size: 13px;
+  }
+
+  /* 预览导航条 */
+  .review-bar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: 10px 16px;
+    background: #151519;
+    border-bottom: 1px solid #26262c;
+  }
+
+  .review-title {
+    font-size: 12px;
+    color: #9a9aa5;
+    letter-spacing: 0.3px;
+  }
+
+  .review-nav {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .review-btn {
+    padding: 4px 12px;
+    border: 1px solid #33333b;
+    border-radius: 999px;
+    background: transparent;
+    color: #c9c9d1;
+    font-size: 12px;
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  .review-btn.is-active {
+    background: #2b2b33;
+    border-color: #4a4a55;
+    color: #ffffff;
+  }
+
+  .review-note {
+    width: 100%;
+    font-size: 11px;
+    color: #6f6f7a;
+  }
+
+  /* 应用窗口 */
+  .window {
+    position: relative;
+    display: flex;
+    width: 1100px;
+    height: 740px;
+    margin: 16px auto 40px;
+    background: var(--bg);
+    border: 1px solid #26262c;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  }
+
+  .sider {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 220px;
+    flex: none;
+    border-right: 1px solid var(--border);
+  }
+
+  .brand {
+    padding: 18px 20px 12px;
+  }
+
+  .brand-name {
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+  }
+
+  .menu {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 2px 8px;
+  }
+
+  .menu-item {
+    display: flex;
+    align-items: center;
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 5px;
+    color: var(--text-2);
+    font-size: 13px;
+  }
+
+  .menu-item.is-active {
+    background: rgba(99, 226, 183, 0.12);
+    color: var(--primary);
+    font-weight: 600;
+  }
+
+  .sider-foot {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    padding: 12px 16px 16px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .sider-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .muted {
+    font-size: 12px;
+    opacity: 0.6;
+  }
+
+  .mono {
+    font-family: "Cascadia Mono", Consolas, "Courier New", monospace;
+  }
+
+  /* 内容区 */
+  .content {
+    flex: 1;
+    overflow: auto;
+    padding: 20px 24px 32px;
+  }
+
+  .page-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .page-title {
+    font-size: 18px;
+    font-weight: 600;
+    margin: 0 0 4px;
+  }
+
+  .hint {
+    font-size: 12px;
+    opacity: 0.6;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+  }
+
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+  }
+
+  .tag::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .tag.ok {
+    background: rgba(54, 173, 106, 0.14);
+    color: #36ad6a;
+  }
+
+  .tag.warn {
+    background: rgba(240, 160, 32, 0.14);
+    color: var(--warn);
+  }
+
+  .tag.off {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text-3);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    height: 28px;
+    padding: 0 14px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 4px;
+    background: transparent;
+    color: var(--text);
+    font-size: 12px;
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  .btn.primary {
+    border-color: var(--primary);
+    background: var(--primary);
+    color: #101014;
+    font-weight: 600;
+  }
+
+  .btn.warn {
+    border-color: rgba(240, 160, 32, 0.5);
+    color: var(--warn);
+  }
+
+  .btn.small {
+    height: 24px;
+    padding: 0 10px;
+    font-size: 11px;
+  }
+
+  .btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .row.between {
+    justify-content: space-between;
+  }
+
+  .card-title {
+    font-size: 13px;
+    font-weight: 600;
+    margin: 0 0 10px;
+  }
+
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 12px 0;
+  }
+
+  /* Gitee 连接条 */
+  .gitee-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .gitee-repo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+  }
+
+  .cloud-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .cloud-stats {
+    display: flex;
+    gap: 16px;
+    font-size: 12px;
+    color: var(--text-2);
+  }
+
+  .cloud-stats b {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  /* IDE 卡片 */
+  .ide-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .ide-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 14px 16px;
+  }
+
+  .ide-card.is-static {
+    border-color: rgba(240, 160, 32, 0.35);
+  }
+
+  .ide-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+
+  .ide-id {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .ide-logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #101014;
+  }
+
+  .logo-vscode {
+    background: #3aa0e8;
+  }
+
+  .logo-cursor {
+    background: #d8d8de;
+  }
+
+  .logo-qoder {
+    background: #8f7bf0;
+  }
+
+  .logo-codebuddy {
+    background: #63e2b7;
+  }
+
+  .ide-name {
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .ide-ver {
+    font-size: 11px;
+    color: var(--text-3);
+  }
+
+  .ide-counts {
+    display: flex;
+    gap: 18px;
+    margin: 10px 0 8px;
+  }
+
+  .count-block {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .count-num {
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .count-label {
+    font-size: 11px;
+    color: var(--text-3);
+  }
+
+  .ide-path {
+    font-size: 11px;
+    color: var(--text-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .switch {
+    position: relative;
+    width: 34px;
+    height: 18px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.15);
+    cursor: pointer;
+    flex: none;
+  }
+
+  .switch::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #fff;
+    transition: left 0.15s;
+  }
+
+  .switch.on {
+    background: var(--primary);
+  }
+
+  .switch.on::after {
+    left: 18px;
+  }
+
+  /* 未配置引导 */
+  .setup-form {
+    display: grid;
+    grid-template-columns: 110px 1fr;
+    gap: 12px 14px;
+    align-items: center;
+    max-width: 560px;
+  }
+
+  .setup-label {
+    color: var(--text-2);
+    text-align: right;
+    font-size: 12px;
+  }
+
+  .field {
+    height: 30px;
+    padding: 0 10px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 4px;
+    background: #121216;
+    color: var(--text);
+    font-size: 12px;
+    font-family: inherit;
+  }
+
+  .field::placeholder {
+    color: var(--text-3);
+  }
+
+  .token-hint {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    margin: 14px 0;
+    border: 1px solid rgba(240, 160, 32, 0.3);
+    border-radius: 4px;
+    background: rgba(240, 160, 32, 0.1);
+    font-size: 12px;
+    color: var(--warn);
+  }
+
+  /* 抽屉与遮罩 */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    display: flex;
+    background: rgba(0, 0, 0, 0.45);
+  }
+
+  .drawer {
+    display: flex;
+    flex-direction: column;
+    width: 470px;
+    margin-left: auto;
+    background: var(--card);
+    border-left: 1px solid var(--border);
+  }
+
+  .drawer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .drawer-title {
+    font-size: 15px;
+    font-weight: 600;
+    margin: 0 0 2px;
+  }
+
+  .drawer-sub {
+    font-size: 11px;
+    color: var(--text-3);
+  }
+
+  .drawer-body {
+    flex: 1;
+    overflow: auto;
+    padding: 14px 20px;
+  }
+
+  .drawer-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 20px 16px;
+    border-top: 1px solid var(--border);
+  }
+
+  .diff-group {
+    margin-bottom: 16px;
+  }
+
+  .diff-group-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .diff-group-title .count {
+    color: var(--text-3);
+    font-weight: 400;
+  }
+
+  .diff-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    margin-bottom: 6px;
+    background: var(--card-2);
+  }
+
+  .diff-item input[type="checkbox"] {
+    accent-color: var(--primary);
+    width: 14px;
+    height: 14px;
+    flex: none;
+  }
+
+  .diff-main {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .diff-name {
+    font-size: 12.5px;
+  }
+
+  .diff-meta {
+    font-size: 11px;
+    color: var(--text-3);
+    margin-top: 2px;
+  }
+
+  .diff-side {
+    font-size: 11px;
+    color: var(--text-3);
+    flex: none;
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 1px 7px;
+    margin-right: 6px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text-2);
+    font-size: 10px;
+    vertical-align: 1px;
+  }
+
+  .badge.green {
+    background: rgba(99, 226, 183, 0.14);
+    color: var(--primary);
+  }
+
+  .badge.blue {
+    background: rgba(58, 160, 232, 0.16);
+    color: #6cbbf0;
+  }
+
+  /* 弹窗 */
+  .modal-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .modal {
+    width: 480px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.5);
+  }
+
+  .modal-head {
+    padding: 16px 20px 10px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .modal-body {
+    padding: 4px 20px 14px;
+    font-size: 12.5px;
+    line-height: 1.8;
+  }
+
+  .upload-list {
+    margin: 10px 0;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .upload-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    font-size: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .upload-row:last-child {
+    border-bottom: none;
+  }
+
+  .modal-warn {
+    display: flex;
+    gap: 8px;
+    padding: 10px 12px;
+    border: 1px solid rgba(240, 160, 32, 0.3);
+    border-radius: 4px;
+    background: rgba(240, 160, 32, 0.1);
+    color: var(--warn);
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  .modal-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 12px 20px 16px;
+  }
+
+  /* 安装进度（TaskDrawer 样式） */
+  .task-drawer {
+    position: absolute;
+    right: 16px;
+    bottom: 16px;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    width: 520px;
+    max-height: 420px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+    overflow: hidden;
+  }
+
+  .task-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .task-title {
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .task-progress {
+    height: 3px;
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  .task-progress-bar {
+    width: 62%;
+    height: 100%;
+    background: var(--primary);
+  }
+
+  .task-body {
+    overflow: auto;
+    padding: 10px 16px 14px;
+    font-family: "Cascadia Mono", Consolas, "Courier New", monospace;
+    font-size: 12px;
+    line-height: 1.9;
+    color: var(--text-2);
+  }
+
+  .line-ok {
+    color: #36ad6a;
+  }
+
+  .line-wait {
+    color: var(--text-3);
+  }
+
+  .line-run {
+    color: var(--primary);
+  }
+
+  .line-err {
+    color: var(--error);
+  }
+
+  .task-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 10px 16px 14px;
+    border-top: 1px solid var(--border);
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+</style>
+</head>
+<body>
+  <div class="review-bar">
+    <span class="review-title">IDE 同步 · 效果图</span>
+    <div class="review-nav">
+      <button class="review-btn is-active" data-state="main">主页面</button>
+      <button class="review-btn" data-state="setup">未配置引导</button>
+      <button class="review-btn" data-state="diff">同步差异</button>
+      <button class="review-btn" data-state="upload">上传确认</button>
+      <button class="review-btn" data-state="install">安装进度</button>
+    </div>
+    <div class="review-note">演示数据为固定值，仅用于确认视觉与交互形态；实际数据以本机检测为准。</div>
+  </div>
+
+  <div class="window">
+    <aside class="sider">
+      <div class="brand"><span class="brand-name">Toolbox</span></div>
+      <nav class="menu">
+        <div class="menu-item">概览</div>
+        <div class="menu-item">JDK 管理</div>
+        <div class="menu-item">Node 管理</div>
+        <div class="menu-item">端口占用</div>
+        <div class="menu-item is-active">IDE 同步</div>
+        <div class="menu-item">设置</div>
+      </nav>
+      <div class="sider-foot">
+        <div class="sider-row">
+          <span class="muted">权限</span>
+          <span class="tag ok">管理员</span>
+        </div>
+        <div class="muted mono" style="font-size: 11px; opacity: 0.5;">jvms: D:\jvms\store</div>
+        <div class="muted mono" style="font-size: 11px; opacity: 0.5;">nvm: D:\nvm\store</div>
+      </div>
+    </aside>
+
+    <main class="content">
+      <!-- 状态 A：主页面 -->
+      <section data-page="main">
+        <div class="page-head">
+          <div>
+            <h2 class="page-title">IDE 同步</h2>
+            <div class="hint">把各 IDE 的扩展与 MCP 配置备份到你的 Gitee 私有仓库，换机一键恢复</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="gitee-line">
+            <div class="gitee-repo">
+              <span class="tag ok">已连接</span>
+              <span class="mono">gitee.com/your-name/my-ide-sync</span>
+              <span class="badge">master</span>
+            </div>
+            <div class="row">
+              <button class="btn small">测试连接</button>
+              <button class="btn small">打开仓库</button>
+            </div>
+          </div>
+          <div class="divider"></div>
+          <div class="cloud-line">
+            <div class="cloud-stats">
+              <span>上次快照 <b>2026-12-09 14:32</b></span>
+              <span>来自 <b>DESKTOP-Q3K2M8A</b></span>
+              <span>云端合计 扩展 <b>116</b> · MCP <b>9</b> · 设置 <b>65</b></span>
+            </div>
+            <div class="row">
+              <button class="btn small">查看差异</button>
+              <button class="btn">从云端同步</button>
+              <button class="btn primary">上传到云端</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="ide-grid">
+          <div class="ide-card">
+            <div class="ide-head">
+              <div class="ide-id">
+                <span class="ide-logo logo-vscode">VS</span>
+                <div>
+                  <div class="ide-name">VSCode</div>
+                  <div class="ide-ver">已安装 · CLI 可用</div>
+                </div>
+              </div>
+              <span class="switch on"></span>
+            </div>
+            <div class="ide-counts">
+              <div class="count-block"><span class="count-num">42</span><span class="count-label">扩展</span></div>
+              <div class="count-block"><span class="count-num">2</span><span class="count-label">MCP</span></div>
+              <div class="count-block"><span class="count-num">38</span><span class="count-label">设置项</span></div>
+            </div>
+            <div class="ide-path mono">%APPDATA%\Code\User\mcp.json</div>
+          </div>
+
+          <div class="ide-card">
+            <div class="ide-head">
+              <div class="ide-id">
+                <span class="ide-logo logo-cursor">CU</span>
+                <div>
+                  <div class="ide-name">Cursor</div>
+                  <div class="ide-ver">已安装 · CLI 可用</div>
+                </div>
+              </div>
+              <span class="switch on"></span>
+            </div>
+            <div class="ide-counts">
+              <div class="count-block"><span class="count-num">25</span><span class="count-label">扩展</span></div>
+              <div class="count-block"><span class="count-num">0</span><span class="count-label">MCP</span></div>
+              <div class="count-block"><span class="count-num">5</span><span class="count-label">设置项</span></div>
+            </div>
+            <div class="ide-path mono">~/.cursor/mcp.json（尚未配置）</div>
+          </div>
+
+          <div class="ide-card">
+            <div class="ide-head">
+              <div class="ide-id">
+                <span class="ide-logo logo-qoder">QD</span>
+                <div>
+                  <div class="ide-name">Qoder CN</div>
+                  <div class="ide-ver">已安装 · CLI 可用</div>
+                </div>
+              </div>
+              <span class="switch on"></span>
+            </div>
+            <div class="ide-counts">
+              <div class="count-block"><span class="count-num">18</span><span class="count-label">扩展</span></div>
+              <div class="count-block"><span class="count-num">4</span><span class="count-label">MCP</span></div>
+              <div class="count-block"><span class="count-num">9</span><span class="count-label">设置项</span></div>
+            </div>
+            <div class="ide-path mono">~/.qoder/mcp.json</div>
+          </div>
+
+          <div class="ide-card is-static">
+            <div class="ide-head">
+              <div class="ide-id">
+                <span class="ide-logo logo-codebuddy">CB</span>
+                <div>
+                  <div class="ide-name">CodeBuddy</div>
+                  <div class="row" style="gap: 6px;">
+                    <span class="tag warn">CLI 未找到</span>
+                  </div>
+                </div>
+              </div>
+              <span class="switch on"></span>
+            </div>
+            <div class="ide-counts">
+              <div class="count-block"><span class="count-num">31</span><span class="count-label">扩展</span></div>
+              <div class="count-block"><span class="count-num">3</span><span class="count-label">MCP</span></div>
+              <div class="count-block"><span class="count-num">6</span><span class="count-label">设置项</span></div>
+            </div>
+            <div class="ide-path mono">扩展安装不可用：未探测到 CLI，仅同步清单</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 状态 B：未配置引导 -->
+      <section data-page="setup" hidden>
+        <div class="page-head">
+          <div>
+            <h2 class="page-title">IDE 同步</h2>
+            <div class="hint">首次使用：连接你的 Gitee 私有仓库作为云端备份位置</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">连接 Gitee 仓库</h3>
+          <div class="setup-form">
+            <span class="setup-label">用户名</span>
+            <input class="field mono" value="your-name" />
+            <span class="setup-label">仓库名</span>
+            <input class="field mono" value="my-ide-sync" />
+            <span class="setup-label">分支</span>
+            <input class="field mono" value="master" />
+            <span class="setup-label">私人令牌</span>
+            <input class="field mono" type="password" value="xxxxxxxxxxxxxxxxxxxxxxxx" />
+          </div>
+          <div class="token-hint">
+            <span>令牌需要 projects 读写权限；明文保存在本机 config.json，仅存于本机</span>
+            <button class="btn small warn">如何获取令牌</button>
+          </div>
+          <div class="row">
+            <button class="btn">测试连接</button>
+            <button class="btn primary">保存并连接</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">仓库须知</h3>
+          <div class="hint" style="line-height: 1.9;">
+            1. 在 Gitee 手动创建一个私有仓库（如 my-ide-sync），不要勾选初始化 README；<br />
+            2. 首次上传会自动创建快照文件 latest.json，不修改仓库其他内容；<br />
+            3. 云端快照可能包含 MCP 配置中的 API Key，请保持仓库为私有。
+          </div>
+        </div>
+      </section>
+
+      <!-- 状态 C：差异抽屉 -->
+      <section data-page="diff" hidden>
+        <div class="page-head">
+          <div>
+            <h2 class="page-title">IDE 同步</h2>
+            <div class="hint">把各 IDE 的扩展与 MCP 配置备份到你的 Gitee 私有仓库，换机一键恢复</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="gitee-line">
+            <div class="gitee-repo">
+              <span class="tag ok">已连接</span>
+              <span class="mono">gitee.com/your-name/my-ide-sync</span>
+            </div>
+            <button class="btn small">打开仓库</button>
+          </div>
+        </div>
+        <div class="hint">差异抽屉打开中（右侧）……</div>
+      </section>
+
+      <!-- 状态 D：上传确认 -->
+      <section data-page="upload" hidden>
+        <div class="page-head">
+          <div>
+            <h2 class="page-title">IDE 同步</h2>
+            <div class="hint">把各 IDE 的扩展与 MCP 配置备份到你的 Gitee 私有仓库，换机一键恢复</div>
+          </div>
+        </div>
+        <div class="hint">上传确认弹窗打开中（居中）……</div>
+      </section>
+
+      <!-- 状态 E：安装进度 -->
+      <section data-page="install" hidden>
+        <div class="page-head">
+          <div>
+            <h2 class="page-title">IDE 同步</h2>
+            <div class="hint">把各 IDE 的扩展与 MCP 配置备份到你的 Gitee 私有仓库，换机一键恢复</div>
+          </div>
+        </div>
+        <div class="hint">从云端同步时，扩展安装任务在右下角抽屉中显示进度（可取消）……</div>
+      </section>
+    </main>
+
+    <!-- 差异抽屉（状态 C） -->
+    <div class="overlay" data-overlay="diff" hidden>
+      <aside class="drawer" style="margin-right: 0;">
+        <div class="drawer-head">
+          <div>
+            <h3 class="drawer-title">同步差异</h3>
+            <div class="drawer-sub">对比本地与云端快照（2026-12-09 14:32，来自 DESKTOP-Q3K2M8A）</div>
+          </div>
+          <button class="btn small">关闭</button>
+        </div>
+        <div class="drawer-body">
+          <div class="diff-group">
+            <div class="diff-group-title">
+              <span>仅本地有</span>
+              <span class="count">上传后云端将新增 4 项</span>
+            </div>
+            <label class="diff-item">
+              <input type="checkbox" checked />
+              <span class="diff-main">
+                <div class="diff-name"><span class="badge green">扩展</span>vue.volar</div>
+                <div class="diff-meta">VSCode · 3.4.1</div>
+              </span>
+            </label>
+            <label class="diff-item">
+              <input type="checkbox" checked />
+              <span class="diff-main">
+                <div class="diff-name"><span class="badge green">扩展</span>dbaeumer.vscode-eslint</div>
+                <div class="diff-meta">VSCode · 3.0.34</div>
+              </span>
+            </label>
+            <label class="diff-item">
+              <input type="checkbox" checked />
+              <span class="diff-main">
+                <div class="diff-name"><span class="badge green">扩展</span>usernamehw.errorlens</div>
+                <div class="diff-meta">CodeBuddy · 3.30.0</div>
+              </span>
+            </label>
+            <label class="diff-item">
+              <input type="checkbox" checked />
+              <span class="diff-main">
+                <div class="diff-name"><span class="badge blue">MCP</span>redis</div>
+                <div class="diff-meta">Qoder CN · @modelcontextprotocol/server-redis</div>
+              </span>
+            </label>
+          </div>
+
+          <div class="diff-group">
+            <div class="diff-group-title">
+              <span>双方不同</span>
+              <span class="count">默认保留本地，勾选后以云端为准</span>
+            </div>
+            <label class="diff-item">
+              <input type="checkbox" />
+              <span class="diff-main">
+                <div class="diff-name"><span class="badge">设置</span>editor.fontSize</div>
+                <div class="diff-meta">VSCode · 本地 14 / 云端 15</div>
+              </span>
+              <span class="diff-side">保留本地</span>
+            </label>
+            <label class="diff-item">
+              <input type="checkbox" />
+              <span class="diff-main">
+                <div class="diff-name"><span class="badge blue">MCP</span>Framelink MCP for Figma</div>
+                <div class="diff-meta">Qoder CN · args 不一致（API Key 不同）</div>
+              </span>
+              <span class="diff-side">保留本地</span>
+            </label>
+          </div>
+
+          <div class="diff-group">
+            <div class="diff-group-title">
+              <span>仅云端有</span>
+              <span class="count">下载后本地将新增 4 项</span>
+            </div>
+            <label class="diff-item">
+              <input type="checkbox" checked />
+              <span class="diff-main">
+                <div class="diff-name"><span class="badge green">扩展</span>ms-ceintl.vscode-language-pack-zh-hans</div>
+                <div class="diff-meta">VSCode · 1.131</div>
+              </span>
+            </label>
+            <label class="diff-item">
+              <input type="checkbox" checked />
+              <span class="diff-main">
+                <div class="diff-name"><span class="badge green">扩展</span>eamodio.gitlens</div>
+                <div class="diff-meta">Cursor · 19.7.0</div>
+              </span>
+            </label>
+            <label class="diff-item">
+              <input type="checkbox" checked />
+              <span class="diff-main">
+                <div class="diff-name"><span class="badge blue">MCP</span>playwright</div>
+                <div class="diff-meta">Cursor · 云端快照中有、本地 mcp.json 为空</div>
+              </span>
+            </label>
+            <label class="diff-item">
+              <input type="checkbox" checked />
+              <span class="diff-main">
+                <div class="diff-name"><span class="badge">设置</span>terminal.integrated.defaultProfile.windows</div>
+                <div class="diff-meta">VSCode · 值：PowerShell</div>
+              </span>
+            </label>
+          </div>
+        </div>
+        <div class="drawer-foot">
+          <button class="btn small">全选</button>
+          <div class="row">
+            <button class="btn">取消</button>
+            <button class="btn primary">应用所选项</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- 上传确认弹窗（状态 D） -->
+    <div class="overlay" data-overlay="upload" hidden>
+      <div class="modal-wrap">
+        <div class="modal">
+          <div class="modal-head">上传到云端</div>
+          <div class="modal-body">
+            <div class="hint">将采集并合并以下 IDE 的配置到云端快照：</div>
+            <div class="upload-list">
+              <div class="upload-row"><span>VSCode</span><span class="mono">扩展 42 · MCP 2 · 设置 38</span></div>
+              <div class="upload-row"><span>Cursor</span><span class="mono">扩展 25 · MCP 0 · 设置 5</span></div>
+              <div class="upload-row"><span>Qoder CN</span><span class="mono">扩展 18 · MCP 4 · 设置 9</span></div>
+              <div class="upload-row"><span>CodeBuddy</span><span class="mono">扩展 31 · MCP 3 · 设置 6</span></div>
+            </div>
+            <div class="modal-warn">
+              <span>快照将以明文包含 MCP 配置中的 API Key 等敏感信息，请确保目标仓库为私有仓库。</span>
+            </div>
+          </div>
+          <div class="modal-foot">
+            <button class="btn">取消</button>
+            <button class="btn primary">确认上传</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 安装进度（状态 E） -->
+    <div class="task-drawer" data-overlay="install" hidden>
+      <div class="task-head">
+        <div>
+          <div class="task-title">从云端安装扩展 · Qoder CN</div>
+          <div class="hint" style="margin-top: 2px;">3 / 5 完成，安装完成后请重启对应 IDE</div>
+        </div>
+        <button class="btn small">收起</button>
+      </div>
+      <div class="task-progress"><div class="task-progress-bar"></div></div>
+      <div class="task-body">
+        <div class="line-ok">[完成] playwright 安装成功</div>
+        <div class="line-ok">[完成] fetch 安装成功</div>
+        <div class="line-ok">[完成] dbaeumer.vscode-eslint@3.0.34 安装成功</div>
+        <div class="line-run">[进行中] eamodio.gitlens@19.7.0 下载中……</div>
+        <div class="line-wait">[等待] ms-ceintl.vscode-language-pack-zh-hans@1.131</div>
+      </div>
+      <div class="task-foot">
+        <button class="btn small">取消任务</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const stateButtons = document.querySelectorAll('.review-btn');
+    const pages = document.querySelectorAll('[data-page]');
+    const overlays = document.querySelectorAll('[data-overlay]');
+
+    function applyState(state) {
+      pages.forEach((page) => {
+        page.hidden = page.dataset.page !== (state === 'main' || state === 'setup' ? state : 'diff');
+      });
+      overlays.forEach((overlay) => {
+        overlay.hidden = overlay.dataset.overlay !== state;
+      });
+    }
+
+    stateButtons.forEach((button) => {
+      button.addEventListener('click', () => {
+        stateButtons.forEach((item) => item.classList.toggle('is-active', item === button));
+        applyState(button.dataset.state);
+      });
+    });
+
+    applyState('main');
+  </script>
+</body>
+</html>

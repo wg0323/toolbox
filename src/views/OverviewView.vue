@@ -100,7 +100,6 @@ onMounted(load);
     <div class="page-head">
       <div>
         <h2 class="page-title">概览</h2>
-        <div class="hint">当前机器上实际生效的 JDK、Node 与 Java 服务端口</div>
       </div>
       <NButton size="small" :loading="loading" @click="load">刷新</NButton>
     </div>

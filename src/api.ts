@@ -63,6 +63,70 @@ export interface AppEnv {
   nodeStore: string | null;
 }
 
+export interface ExtEntry {
+  id: string;
+  version: string;
+}
+
+export interface IdeDetection {
+  id: string;
+  name: string;
+  installed: boolean;
+  extensionsDir: string | null;
+  mcpFile: string | null;
+  settingsFile: string | null;
+  cliPath: string | null;
+  extensionCount: number;
+  mcpCount: number;
+  settingsCount: number;
+  warnings: string[];
+}
+
+export interface GiteeConfig {
+  owner: string;
+  repo: string;
+  branch: string;
+  path: string;
+  token: string;
+}
+
+export interface CloudStatus {
+  configured: boolean;
+  exists: boolean;
+  updatedAt: string | null;
+  updatedBy: string | null;
+  extensionCount: number;
+  mcpCount: number;
+  settingsCount: number;
+}
+
+export interface ExtPair {
+  id: string;
+  local: string;
+  cloud: string;
+}
+
+export interface IdeDiff {
+  ide: string;
+  name: string;
+  error: string | null;
+  extensionsOnlyLocal: ExtEntry[];
+  extensionsOnlyCloud: ExtEntry[];
+  extensionsVersionDiff: ExtPair[];
+  mcpOnlyLocal: string[];
+  mcpOnlyCloud: string[];
+  mcpValueDiff: string[];
+  settingsOnlyLocal: string[];
+  settingsOnlyCloud: string[];
+  settingsValueDiff: string[];
+}
+
+export interface ApplyAction {
+  ide: string;
+  kind: string;
+  key: string;
+}
+
 export const api = {
   appEnv: () => invoke<AppEnv>("app_env"),
   restartAsAdmin: () => invoke<void>("restart_as_admin"),
@@ -94,4 +158,13 @@ export const api = {
 
   winnatStatus: () => invoke<string>("winnat_status"),
   winnatRestart: () => invoke<string>("winnat_restart"),
+
+  ideSyncDetect: () => invoke<IdeDetection[]>("ide_sync_detect"),
+  ideSyncConfigGet: () => invoke<GiteeConfig>("ide_sync_config_get"),
+  ideSyncConfigSet: (gitee: GiteeConfig) => invoke<void>("ide_sync_config_set", { gitee }),
+  ideSyncTestConnection: () => invoke<string>("ide_sync_test_connection"),
+  ideSyncCloudStatus: () => invoke<CloudStatus>("ide_sync_cloud_status"),
+  ideSyncDiff: () => invoke<IdeDiff[]>("ide_sync_diff"),
+  ideSyncUpload: (ides: string[]) => invoke<string>("ide_sync_upload", { ides }),
+  ideSyncApply: (actions: ApplyAction[]) => invoke<string>("ide_sync_apply", { actions }),
 };

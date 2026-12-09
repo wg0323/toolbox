@@ -209,9 +209,6 @@ onUnmounted(() => {
     <div class="page-head">
       <div>
         <h2 class="page-title">端口占用</h2>
-        <div class="hint">
-          只枚举 TCP 监听端口；默认只看 Java / Spring Boot，按端口搜索时会显示真实占用者
-        </div>
       </div>
       <div class="page-actions">
         <NTag size="small" type="success">Spring Boot {{ springCount }}</NTag>

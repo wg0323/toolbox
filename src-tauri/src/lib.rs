@@ -1,4 +1,5 @@
 mod cli;
+mod idesync;
 mod jdk;
 mod model;
 mod node;
@@ -105,6 +106,14 @@ pub fn run() {
             ports::port_kill,
             winnat::winnat_status,
             winnat::winnat_restart,
+            idesync::ide_sync_detect,
+            idesync::ide_sync_config_get,
+            idesync::ide_sync_config_set,
+            idesync::ide_sync_test_connection,
+            idesync::ide_sync_cloud_status,
+            idesync::ide_sync_diff,
+            idesync::ide_sync_upload,
+            idesync::ide_sync_apply,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

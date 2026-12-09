@@ -10,6 +10,7 @@ import OverviewView from "../views/OverviewView.vue";
 import JdkView from "../views/JdkView.vue";
 import NodeView from "../views/NodeView.vue";
 import PortsView from "../views/PortsView.vue";
+import IdeSyncView from "../views/IdeSyncView.vue";
 import SettingsView from "../views/SettingsView.vue";
 
 interface TaskEvent {
@@ -29,6 +30,7 @@ const menuOptions: MenuOption[] = [
   { label: "JDK 管理", key: "jdk" },
   { label: "Node 管理", key: "node" },
   { label: "端口占用", key: "ports" },
+  { label: "IDE 同步", key: "idesync" },
   { label: "设置", key: "settings" },
 ];
 
@@ -37,6 +39,7 @@ const views: Record<string, unknown> = {
   jdk: JdkView,
   node: NodeView,
   ports: PortsView,
+  idesync: IdeSyncView,
   settings: SettingsView,
 };
 

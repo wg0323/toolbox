@@ -34,9 +34,40 @@ pub fn run_with_cancel(
     #[cfg(windows)]
     cmd.creation_flags(CREATE_NO_WINDOW);
 
+    wait_output(cmd, &program.display().to_string(), timeout, cancel)
+}
+
+/// 通过 `cmd.exe /c` 执行完整命令行，用于 .cmd 包装器（如 code.cmd / qoder-cn.cmd）。
+#[cfg(windows)]
+pub fn run_cmd_line(
+    cmdline: &str,
+    timeout: Duration,
+    cancel: Option<&AtomicBool>,
+) -> Result<CliOutput, String> {
+    let comspec =
+        std::env::var("COMSPEC").unwrap_or_else(|_| "C:\\Windows\\System32\\cmd.exe".to_string());
+    let mut cmd = Command::new(comspec);
+    cmd.arg("/c");
+    {
+        use std::os::windows::process::CommandExt as _;
+        cmd.raw_arg(cmdline);
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+    cmd.stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    wait_output(cmd, cmdline, timeout, cancel)
+}
+
+fn wait_output(
+    mut cmd: Command,
+    label: &str,
+    timeout: Duration,
+    cancel: Option<&AtomicBool>,
+) -> Result<CliOutput, String> {
     let mut child = cmd
         .spawn()
-        .map_err(|e| format!("启动 {} 失败：{e}", program.display()))?;
+        .map_err(|e| format!("启动 {label} 失败：{e}"))?;
 
     let mut out_pipe = child.stdout.take().ok_or("无法读取标准输出")?;
     let mut err_pipe = child.stderr.take().ok_or("无法读取标准错误")?;
